@@ -2,213 +2,204 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <meta name="theme-color" content="#F7F5F0">
 <meta name="description" content="Five obscure prompts, 25 seconds each. Every letter you use burns for the rest of the run.">
 <title>CINDER</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23111'/%3E%3Cpath d='M21.5 11.5a7 7 0 1 0 0 9' fill='none' stroke='%23F7F5F0' stroke-width='3.5'/%3E%3Cpath d='M5 16h22' stroke='%23D9481E' stroke-width='2.5'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23111'/%3E%3Cpath d='M21.5 11.5a7 7 0 1 0 0 9' fill='none' stroke='%23fff' stroke-width='4'/%3E%3Cpath d='M5 16h22' stroke='%23D9481E' stroke-width='3'/%3E%3C/svg%3E">
 <style>
 :root {
   color-scheme: light;
-  --paper: #F7F5F0; --card: #FFFFFF; --ink: #111111; --quiet: #67635B; --line: #D6D3CD;
-  --edge: #B4AFA5; --burned: #E9E6DF; --ash: #8E8980; --vermilion: #D9481E; --vermilion-dark: #BC3A14;
-  --sans: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --serif: "Iowan Old Style", Charter, "Palatino Linotype", Palatino, Georgia, serif;
-  --type: "Courier Prime", "Courier New", Courier, monospace;
+  --ground: #F7F5F0; --line: #D6D3CD; --quiet: #625E57; --ink: #111111; --white: #FFFFFF;
+  --hot: #D9481E; --hot-text: #B93A15; --hot-on-ink: #FF7A50; --quiet-on-ink: #B5B1AA;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 * { box-sizing: border-box; margin: 0; min-width: 0; }
 html { height: 100%; }
-body { min-height: 100%; background: var(--paper); color: var(--ink); font: 16px/1.5 var(--sans); -webkit-tap-highlight-color: transparent; }
-button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
-ul, ol { padding: 0; list-style: none; }
-:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+body { min-height: 100%; background: var(--ground); color: var(--ink); font: 16px/1.5 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+button, input, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; touch-action: manipulation; }
+ol, ul { padding: 0; list-style: none; }
+:focus-visible { outline: 3px solid var(--hot); outline-offset: 2px; }
 [hidden] { display: none !important; }
 .quiet { color: var(--quiet); font-size: 14px; }
 
 /* ---------- Page: the game between two ad rails ---------- */
-.page { display: grid; grid-template-columns: minmax(0, 540px); justify-content: center; min-height: 100vh; min-height: 100dvh; }
-.column { display: flex; flex-direction: column; padding: 0 16px; }
-
-/* Ad rails: hidden below 1024px, 160px wide from there, 300px wide from 1280px. */
+.page { display: grid; grid-template-columns: minmax(0, 580px); justify-content: center; }
+.column { display: grid; align-items: start; padding: 0 16px; }
 .rail { display: none; }
 @media (min-width: 1024px) {
-  .page { grid-template-columns: 160px minmax(0, 540px) 160px; gap: 32px; }
+  .page { grid-template-columns: 160px minmax(0, 580px) 160px; gap: 32px; }
   .column { padding: 0; }
-  .rail { position: sticky; top: 24px; display: grid; place-items: center; width: 100%; height: 600px; margin-top: 24px; overflow: hidden; border: 1px dashed var(--line); color: var(--ash); font-size: 13px; }
+  .rail { position: sticky; top: 24px; display: grid; place-items: center; width: 160px; height: 600px; margin-top: 24px; overflow: hidden; border: 1px solid var(--line); color: var(--quiet); font-size: 13px; }
 }
-@media (min-width: 1280px) { .page { grid-template-columns: 300px minmax(0, 540px) 300px; } }
 
-/* ---------- Screens ---------- */
-.screen { flex: 1; display: flex; flex-direction: column; animation: rise .45s var(--ease) both; }
-.screen.leaving { opacity: 0; transform: translateY(-8px); animation: none; transition: opacity .16s var(--ease), transform .16s var(--ease); }
-@keyframes rise { from { opacity: 0; transform: translateY(12px); } }
+/* ---------- Screens share one cell, so the old one fades out while the new one fades in ---------- */
+.screen { grid-area: 1 / 1; animation: enter .42s var(--ease) both; }
+.screen.leaving { opacity: 0; transform: translateY(-10px); animation: none; pointer-events: none; transition: opacity .2s var(--ease), transform .2s var(--ease); }
+@keyframes enter { from { opacity: 0; transform: translateY(14px); } }
 
-.btn { min-height: 48px; padding: 0 18px; border: 1px solid var(--edge); border-radius: 3px; background: var(--card); font-size: 15px; font-weight: 600; white-space: nowrap; transition: transform .18s var(--ease), opacity .18s var(--ease); }
-.btn:enabled:active { transform: translateY(2px); }
-.btn:disabled { opacity: .45; cursor: default; }
-.solid { border-color: var(--ink); background: var(--ink); color: var(--paper); }
-.link { min-height: 44px; padding: 0 4px; border: 0; background: none; font-size: 14px; text-decoration: underline; text-underline-offset: 4px; }
+.btn { min-height: 46px; padding: 0 16px; border: 1px solid #A8A399; border-radius: 8px; background: var(--white); font-size: 15px; font-weight: 650; white-space: nowrap; transition: transform .16s var(--ease), opacity .2s var(--ease); }
+.btn:enabled:active { transform: scale(.975); }
+.btn:disabled { opacity: .42; cursor: default; }
+.solid { border-color: var(--ink); background: var(--ink); color: var(--white); }
+.link { min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--quiet); font-size: 15px; text-decoration: underline; text-underline-offset: 4px; }
+.link:hover { color: var(--ink); }
 
 /* ---------- Intro ---------- */
-#intro { align-items: stretch; justify-content: center; padding: 24px 0; }
-.sheet { border: 1px solid var(--line); background: var(--card); }
-.sheet > * { padding: 20px clamp(20px, 6vw, 36px); }
-.masthead { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; border-bottom: 1px solid var(--line); }
-.masthead h1 { font: 700 clamp(46px, 14vw, 68px)/1 var(--serif); letter-spacing: .01em; }
-.rules li { padding: 12px 0; border-bottom: 1px solid var(--line); }
-.rules li:first-child { padding-top: 0; }
-.rules li:last-child { padding-bottom: 0; border: 0; }
-.start { display: grid; justify-items: center; gap: 6px; padding-top: 0; text-align: center; }
-.start .btn { width: 100%; min-height: 54px; font-size: 17px; }
+#intro { padding: clamp(20px, 9vh, 88px) 0 40px; }
+.card { padding: clamp(24px, 7vw, 44px); border-radius: 14px; background: var(--ink); color: var(--white); }
+.card h1 { margin-left: -.05em; font-size: clamp(58px, 18.5vw, 118px); font-weight: 850; line-height: .92; letter-spacing: -.06em; }
+#edition { margin-top: 14px; color: var(--quiet-on-ink); }
+.card ol { display: grid; gap: 10px; margin: clamp(24px, 6vw, 36px) 0; font-size: 17px; line-height: 1.4; }
+#begin { width: 100%; min-height: 58px; border: 0; background: var(--hot); color: var(--white); font-size: 19px; font-weight: 750; }
+.under { display: grid; justify-items: center; margin-top: 12px; text-align: center; }
 
 /* ---------- Game ---------- */
-#game { justify-content: space-between; gap: 12px; padding: 10px 0 18px; }
-.top { display: flex; align-items: center; justify-content: space-between; min-height: 32px; }
-.logo { font: 700 23px/1 var(--serif); letter-spacing: .03em; }
-.top .link { min-height: 32px; }
-.track { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
-.track li { height: 4px; background: var(--line); }
-.track li::after { content: ""; display: block; height: 100%; background: var(--ink); transform: scaleX(0); transform-origin: 0 50%; transition: transform .5s var(--ease); }
-.track .cleared::after, .track .perfect::after, .track .missed::after { transform: none; }
-.track .perfect::after { background: var(--vermilion); }
-.track .missed::after { background: var(--ash); }
-.meta { display: flex; justify-content: space-between; margin-top: 8px; font-size: 14px; font-variant-numeric: tabular-nums; }
+#game { display: grid; gap: 8px; padding: 4px 0 20px; }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 30px; font-size: 14px; font-variant-numeric: tabular-nums; }
+.logo { font-size: 19px; font-weight: 850; letter-spacing: -.04em; }
+.top .link { min-height: 30px; font-size: 14px; }
 
-.console { flex: 1; display: flex; flex-direction: column; max-height: 360px; overflow: hidden; border: 1px solid var(--ink); background: var(--card); }
-.time { height: 6px; background: var(--burned); }
-#fill { height: 100%; background: var(--ink); transform-origin: 0 50%; will-change: transform; }
-.info { display: flex; justify-content: space-between; align-items: center; padding: 10px 18px 0; font-size: 14px; }
-#clock { font: 700 16px/1.5 var(--type); font-variant-numeric: tabular-nums; }
-.low #fill { background: var(--vermilion); }
-.low #clock { color: var(--vermilion-dark); }
-.entry { flex: 1; display: flex; flex-direction: column; justify-content: space-evenly; gap: 10px; padding: 8px 18px 14px; animation: rise .45s var(--ease) both; }
-.entry.leaving { opacity: 0; transform: translateY(-10px); animation: none; transition: opacity .2s var(--ease), transform .2s var(--ease); }
-.entry h2 { font: 500 clamp(27px, 7vw, 38px)/1.1 var(--serif); letter-spacing: -.01em; text-wrap: balance; }
+.stage { position: relative; isolation: isolate; overflow: hidden; border-radius: 12px; background: var(--ink); color: var(--white); }
+.stage::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--hot); opacity: 0; transition: opacity .35s var(--ease); }
+.stage.perfect::before { opacity: 1; }
+.time { height: 8px; background: #3A3937; }
+#fill { height: 100%; background: var(--hot); transform-origin: 0 50%; will-change: transform; }
+.perfect #fill { background: var(--white); }
+.stage-in { display: grid; gap: 7px; padding: 8px 16px 8px; }
+.info { display: flex; justify-content: space-between; color: var(--quiet-on-ink); font-size: 14px; }
+.perfect .info, .perfect #status { color: var(--white); }
+#clock { color: var(--white); font-size: 17px; font-weight: 750; line-height: 1.25; font-variant-numeric: tabular-nums; }
+.low #clock { color: var(--hot-on-ink); }
+#prompt { display: flex; align-items: center; min-height: 2.1em; font-size: clamp(26px, 7vw, 42px); font-weight: 800; line-height: 1.05; letter-spacing: -.035em; text-wrap: balance; animation: enter .42s var(--ease) both; }
+#prompt.leaving { opacity: 0; transform: translateX(-24px); animation: none; transition: opacity .18s var(--ease), transform .18s var(--ease); }
 
-/* The ledger line: typed letters sit on one rule, with no boxes */
-.ledger { position: relative; container-type: inline-size; }
-#word { display: flex; align-items: flex-end; height: 50px; padding-bottom: 5px; font: 700 min(38px, calc(100cqw / (var(--n, 0) + 1) / .7))/1 var(--type); }
-#word span { flex: none; width: .69em; text-align: center; transform-origin: 50% 100%; animation: pop .26s var(--ease) both; transition: opacity .2s var(--ease); }
-@keyframes pop { from { opacity: 0; transform: translateY(7px) scale(.6); } }
-#word.rejected span { opacity: .32; }
-#caret { flex: none; width: 3px; height: .92em; margin-left: 3px; background: var(--vermilion); animation: blink 1.06s infinite; }
-@keyframes blink { 0%, 48% { opacity: 1; } 52%, 100% { opacity: 0; } }
-.rule { position: relative; height: 2px; background: var(--ink); }
-.rule::after { content: ""; position: absolute; inset: -1px 0; background: var(--vermilion); transform: scaleX(0); transform-origin: 0 50%; transition: transform .5s var(--ease); }
-.ledger.perfect .rule::after { transform: none; }
-.ledger.perfect #word { color: var(--vermilion); }
-.shake { animation: shake .34s var(--ease); }
-@keyframes shake { 20%, 60% { transform: translateX(-7px); } 40%, 80% { transform: translateX(7px); } }
-#status { min-height: 1.5em; font-size: 15px; }
-#status.strong { color: var(--vermilion-dark); font-weight: 600; }
+#form { display: flex; gap: 8px; }
+#answer { flex: 1; width: 100%; height: 50px; padding: 0 14px; border: 0; border-radius: 8px; background: var(--white); color: var(--ink); caret-color: var(--hot); font-size: 24px; font-weight: 750; letter-spacing: .01em; text-transform: uppercase; }
+#answer::placeholder { color: #77736C; font-size: 18px; font-weight: 500; letter-spacing: 0; text-transform: none; }
+#answer:focus { outline: 3px solid var(--hot); outline-offset: 0; }
+#submit { height: 50px; border: 0; border-radius: 8px; background: #3A3937; color: var(--white); }
+.perfect #submit { background: #A83412; }
+#status { min-height: 1.45em; color: var(--quiet-on-ink); font-size: 15px; line-height: 1.45; overflow-wrap: anywhere; }
+#status.strong { color: var(--white); font-weight: 650; }
+.shake { animation: shake .3s var(--ease); }
+@keyframes shake { 15%, 55% { transform: translateX(-9px); } 35%, 75% { transform: translateX(9px); } }
+
+/* A-Z tracker: two rows of plain letters. It shows state only; it is not a keyboard. */
+#strip { display: grid; grid-template-columns: repeat(13, 1fr); gap: 2px 0; }
+#strip li { position: relative; display: grid; place-items: center; height: 29px; font-size: 19px; font-weight: 750; }
+#strip li::before { content: ""; position: absolute; inset: 1px 2px; border-radius: 6px; background: var(--hot); opacity: 0; }
+#strip b { position: relative; font-weight: inherit; transition: opacity .45s var(--ease); }
+#strip b::after { content: ""; position: absolute; inset: calc(50% - 1px) -4px auto; height: 2px; background: var(--ink); transform: scaleX(0); transform-origin: 0 50%; transition: transform .45s var(--ease); }
+#strip i { position: absolute; inset: auto 22% 1px; height: 3px; border-radius: 2px; background: var(--hot); transform: scaleX(0); transition: transform .2s var(--ease); }
+#strip .used i { transform: none; }
+#strip .burned b { opacity: .3; }
+#strip .burned b::after { transform: none; }
+#strip .flash::before { animation: flash .6s var(--ease); }
+@keyframes flash { 0%, 45% { opacity: 1; } 100% { opacity: 0; } }
 
 .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+#reset, #skip { min-height: 44px; }
 #reset { flex: 1.8; }
 #skip { flex: 1; }
 
-/* Console keys: a cap that sinks into its base. Every state change is transform or opacity. */
-#keys { display: grid; gap: 7px; }
-#keys > div { display: flex; gap: 5px; }
-#keys > div:nth-child(2) { padding: 0 5%; }
-.key { position: relative; flex: 1 1 0; height: 48px; padding: 0; border: 0; border-radius: 4px; background: var(--edge); user-select: none; -webkit-user-select: none; }
-.key.wide { flex-grow: 1.55; }
-.cap { position: absolute; inset: 0; display: grid; place-items: center; overflow: hidden; border: 1px solid var(--edge); border-radius: 4px; background: var(--card); font-size: 16px; font-weight: 600; transform: translateY(-3px); transition: transform .2s var(--ease); }
-.wide .cap { font-size: 13px; }
-.key:active .cap, .key.down .cap, .key.dead .cap { transform: none; transition-duration: .06s; }
-.cap::before { content: ""; position: absolute; inset: 0; background: var(--burned); opacity: 0; transition: opacity .35s var(--ease); }
-.cap::after { content: ""; position: absolute; inset: auto 0 0; height: 4px; background: var(--vermilion); transform: scaleX(0); transition: transform .24s var(--ease); }
-.used .cap::after { transform: none; }
-.cap b { position: relative; font-weight: 600; transition: opacity .35s var(--ease); }
-.cap b::after { content: ""; position: absolute; inset: calc(50% - 1px) -5px auto; height: 2px; background: currentColor; transform: scaleX(0); transform-origin: 0 50%; transition: transform .35s var(--ease); }
-.dead { cursor: not-allowed; }
-.dead .cap::before { opacity: 1; }
-.dead .cap b { opacity: .42; }
-.dead .cap b::after { transform: none; }
-
 /* ---------- Summary ---------- */
-#summary { gap: 16px; padding: 24px 0 40px; }
-.tally { display: flex; align-items: baseline; gap: 12px; font: 400 24px/1.1 var(--serif); }
-.tally b { font-size: 68px; font-weight: 700; line-height: 1; letter-spacing: -.02em; }
+#summary { display: grid; gap: 18px; padding: 24px 0 44px; }
+.score { padding: 22px 24px; border-radius: 12px; background: var(--ink); color: var(--white); }
+.score h1 { display: flex; align-items: baseline; gap: 12px; font-size: 22px; font-weight: 700; letter-spacing: -.02em; }
+.score b { font-size: 76px; font-weight: 850; line-height: 1; letter-spacing: -.06em; }
+.score p { color: var(--quiet-on-ink); font-size: 15px; }
 #rounds { border-bottom: 1px solid var(--line); }
-#rounds li { display: grid; gap: 5px; padding: 14px 0; border-top: 1px solid var(--line); animation: rise .5s var(--ease) both; animation-delay: calc(var(--i) * 70ms + 80ms); }
+#rounds li { display: grid; gap: 4px; padding: 14px 0; border-top: 1px solid var(--line); animation: enter .5s var(--ease) both; animation-delay: calc(var(--i) * 70ms + 80ms); }
 .row { display: flex; justify-content: space-between; gap: 16px; }
-.answer { font: 700 23px/1.2 var(--type); overflow-wrap: anywhere; }
-.answer.none { color: var(--quiet); font-weight: 400; }
-.verdict { flex: none; font-size: 14px; text-align: right; }
-.verdict b { display: block; color: var(--vermilion-dark); }
-#rounds s { margin-right: 6px; color: var(--vermilion-dark); font-weight: 600; }
-.secret { font-size: 15px; }
+.word { font-size: 23px; font-weight: 800; line-height: 1.2; letter-spacing: -.02em; overflow-wrap: anywhere; }
+.word.none { color: var(--quiet); font-weight: 500; }
+.verdict { flex: none; font-size: 15px; font-weight: 650; }
+.hit .verdict, .hit .secret span { color: var(--hot-text); }
+#rounds s { margin-right: 6px; color: var(--hot-text); font-weight: 650; }
+.secret { margin-top: 2px; font-size: 15px; }
 .secret span { color: var(--quiet); }
-.secret.hit span { color: var(--vermilion-dark); font-weight: 600; }
-textarea { width: 100%; padding: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font: 16px/1.4 var(--sans); }
+textarea { width: 100%; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--white); font-size: 16px; }
 
-@media (min-width: 640px) { #game { gap: 18px; padding: 18px 0 28px; } .key { height: 52px; } }
-@media (min-height: 900px) { #game { justify-content: center; gap: 24px; } }
-@media (max-height: 680px) { .key { height: 42px; } .entry { gap: 4px; } }
+/* From 640px there is no on-screen keyboard to make room for */
+@media (min-width: 640px) {
+  #game { gap: 20px; padding: 24px 0 32px; }
+  .stage-in { gap: 18px; padding: 18px 28px 20px; }
+  #prompt { min-height: 3.2em; }
+  #answer, #submit { height: 66px; }
+  #answer { font-size: 30px; }
+  #strip li { height: 40px; font-size: 23px; }
+  .btn { min-height: 50px; }
+  .actions { margin-top: 4px; }
+}
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
 </head>
 <body>
 <div class="page">
 
-  <!-- LEFT AD RAIL. Paste your ad code in place of the span. Shown at 1024px and wider. -->
+  <!-- LEFT AD RAIL (160 x 600). Paste your ad code in place of the span. Shown at 1024px and wider. -->
   <aside class="rail" data-ad-slot="left-rail" aria-label="Advertisement"><span>Advertisement</span></aside>
 
   <div class="column">
 
     <main class="screen" id="intro" hidden>
-      <div class="sheet">
-        <div class="masthead"><h1>CINDER</h1><span class="quiet" id="edition"></span></div>
-        <ul class="rules">
-          <li>Five prompts, one word each. You have 25 seconds per prompt.</li>
-          <li>Every letter in an accepted answer burns for the rest of the run. You can reset all 26 once.</li>
-          <li>Any accepted word clears the round. Each prompt also hides one Perfect Forge answer, worth 100 PTS.</li>
-        </ul>
-        <div class="start">
-          <button type="button" class="btn solid" id="begin"></button>
-          <button type="button" class="link" id="switch"></button>
-          <p class="quiet" id="intro-note"></p>
-        </div>
+      <div class="card">
+        <h1>CINDER</h1>
+        <p id="edition"></p>
+        <ol>
+          <li>Five prompts. One word each. 25 seconds per prompt.</li>
+          <li>Every letter you use burns for the rest of the run.</li>
+          <li>Any valid answer clears the round. One secret answer is the Perfect Forge.</li>
+        </ol>
+        <button type="button" class="btn" id="begin"></button>
+      </div>
+      <div class="under">
+        <button type="button" class="link" id="switch"></button>
+        <p class="quiet" id="intro-note"></p>
       </div>
     </main>
 
     <main class="screen" id="game" hidden>
-      <div>
-        <div class="top"><span class="logo">CINDER</span><span class="quiet" id="label"></span><button type="button" class="link" id="leave">Leave practice</button></div>
-        <ol class="track" id="track" aria-hidden="true"><li></li><li></li><li></li><li></li><li></li></ol>
-        <div class="meta"><span id="round"></span><span id="forges"></span><span id="letters-left"></span></div>
+      <div class="top">
+        <span class="logo">CINDER</span>
+        <span id="forges"></span>
+        <span class="quiet" id="label"></span>
+        <button type="button" class="link" id="leave">Leave</button>
       </div>
-      <section class="console" id="console">
+      <section class="stage" id="stage">
         <div class="time"><div id="fill"></div></div>
-        <div class="info"><span class="quiet">1 word</span><span id="clock" role="timer" aria-label="Seconds left"></span></div>
-        <div class="entry" id="entry">
+        <div class="stage-in">
+          <div class="info"><span id="round"></span><span id="clock" role="timer" aria-label="Seconds left"></span></div>
           <h2 id="prompt"></h2>
-          <div>
-            <div class="ledger" id="ledger" role="img"><div id="word"><i id="caret"></i></div><div class="rule"></div></div>
-            <p id="status" role="status" style="margin-top:10px"></p>
-          </div>
+          <form id="form" autocomplete="off">
+            <input id="answer" type="text" placeholder="Type one word" aria-label="Your answer, one word" maxlength="20"
+              autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" data-1p-ignore data-lpignore="true">
+            <button type="submit" class="btn" id="submit">Submit</button>
+          </form>
+          <p id="status" role="status"></p>
         </div>
       </section>
+      <ol id="strip" aria-label="Letters"></ol>
       <div class="actions">
         <button type="button" class="btn" id="reset">Reset Letters (1 Left)</button>
         <button type="button" class="btn" id="skip">Skip</button>
       </div>
-      <div id="keys" role="group" aria-label="Keyboard"></div>
     </main>
 
     <main class="screen" id="summary" hidden>
-      <div>
-        <p class="quiet" id="sum-label"></p>
-        <h1 class="tally"><b id="tally"></b> Perfect Forge</h1>
+      <div class="score">
+        <p id="sum-label"></p>
+        <h1><b id="tally"></b> Perfect Forge</h1>
         <p id="recap" style="margin-top:8px"></p>
-        <p class="quiet" id="record"></p>
       </div>
+      <p class="quiet" id="record"></p>
       <ol id="rounds"></ol>
       <div class="actions">
         <button type="button" class="btn solid" id="copy">Copy Results</button>
         <button type="button" class="btn" id="again"></button>
-        <button type="button" class="link" id="home">Back to today’s puzzle</button>
+        <button type="button" class="link" id="home">Back to today’s run</button>
       </div>
       <label class="quiet" id="blocked" hidden>Copying was blocked. Select the text here:
         <textarea id="share-text" rows="12" readonly></textarea></label>
@@ -217,7 +208,7 @@ textarea { width: 100%; padding: 10px; border: 1px solid var(--line); background
     <noscript><p>CINDER needs JavaScript to run.</p></noscript>
   </div>
 
-  <!-- RIGHT AD RAIL. Paste your ad code in place of the span. Shown at 1024px and wider. -->
+  <!-- RIGHT AD RAIL (160 x 600). Paste your ad code in place of the span. Shown at 1024px and wider. -->
   <aside class="rail" data-ad-slot="right-rail" aria-label="Advertisement"><span>Advertisement</span></aside>
 
 </div>
@@ -425,8 +416,7 @@ const SETS = [
 const ROUNDS = 5;
 const ROUND_MS = 25000;
 const MAX_WORD = 20;
-const FORGE_POINTS = 100;
-const FIRST_DAY = '2026-12-28';   // the UTC date of puzzle No. 1
+const FIRST_DAY = '2026-12-28';   // the UTC date of Daily Run #1
 const DAY_MS = 86400000;
 
 /* ==================== Letters and answers ==================== */
@@ -555,11 +545,10 @@ function recordDaily() {
 const currentStreak = () => (stats.lastDay && dayNumber(today()) - dayNumber(stats.lastDay) <= 1 ? stats.streak : 0);
 
 /* ==================== The run ==================== */
-/* phase: ready (waiting for Begin), play (clock running), result (showing an outcome), done
+/* phase: ready (waiting for Start), play (clock running), result (showing an outcome), done
    Each round is { id, result: 'perfect' | 'cleared' | 'skipped' | 'time', word, burned } */
 let run;
-let notice = null;       // { text, error }
-let rejected = false;    // the last guess was refused, so the next letter starts a new word
+let notice = null;       // { text, until }
 let timers = [];
 
 const later = (fn, ms) => timers.push(setTimeout(fn, ms));
@@ -584,7 +573,6 @@ function loadDaily() {
   clearTimers();
   run = savedDaily() || newRun('daily', SETS[dailySetIndex(dayNumber(today()), SETS.length)]);
   notice = null;
-  rejected = false;
   if (run.phase === 'play' && Date.now() >= run.deadline) addRound('time');
   if (run.phase === 'result') run.phase = run.rounds.length >= ROUNDS ? 'done' : 'ready';
   if (run.phase === 'done') recordDaily();
@@ -596,7 +584,6 @@ function loadPractice() {
   clearTimers();
   run = newRun('practice', practiceQuestions(avoid));
   notice = null;
-  rejected = false;
 }
 
 const save = () => { if (run.mode === 'daily') write('daily', run); };
@@ -606,7 +593,8 @@ function startRound() {
   run.deadline = Date.now() + ROUND_MS;
   notice = null;
   save();
-  replay($('entry'), 'leaving');
+  $('answer').value = '';
+  replay($('prompt'), 'leaving');
   drawGame();
   runClock();
 }
@@ -617,7 +605,6 @@ function addRound(result) {
   run.burned.push(...burned);
   Object.assign(run, { phase: 'result', deadline: null, word: '' });
   notice = null;
-  rejected = false;
 }
 
 /* Ends the round, shows the outcome briefly, then moves on. */
@@ -626,63 +613,67 @@ function endRound(result) {
   addRound(result);
   save();
   drawGame();
-  const hold = result === 'perfect' ? 2300 : 1300;
+  const hold = result === 'perfect' ? 2100 : 1100;
   if (run.rounds.length < ROUNDS) {
-    later(() => $('entry').classList.add('leaving'), hold);
-    later(startRound, hold + (calm() ? 0 : 200));
+    later(() => $('prompt').classList.add('leaving'), hold);
+    later(startRound, hold + (calm() ? 0 : 180));
     return;
   }
   later(() => {
     run.phase = 'done';
     save();
     if (run.mode === 'daily') recordDaily();
+    $('answer').blur(); // puts the phone keyboard away
     show('summary');
   }, hold);
 }
 
-function fail(text) {
-  notice = { text, error: true };
-  drawGame();
-  replay($('ledger'), 'shake', true);
-}
-
-function typeLetter(letter) {
-  if (run.phase !== 'play') return;
-  if (run.burned.includes(letter)) return fail(`Letter '${letter}' burned`);
-  if (rejected) { run.word = ''; drawWord(''); }
-  rejected = false;
-  if (run.word.length >= MAX_WORD) return fail('Too long');
-  run.word += letter;
-  notice = null;
+/* Reads the text field. The browser owns what is typed; the value is rewritten only when something has to
+   come out, because changing it on every letter confuses phone keyboards. */
+function onType() {
+  const field = $('answer');
+  if (run.phase !== 'play') {
+    field.value = run.phase === 'result' ? run.rounds[run.rounds.length - 1].word : '';
+    return;
+  }
+  const typed = field.value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z]/g, '');
+  const blocked = uniqueLetters(typed).filter((c) => run.burned.includes(c));
+  const word = [...typed].filter((c) => !blocked.includes(c)).join('').slice(0, MAX_WORD);
+  if (word !== field.value.toUpperCase()) field.value = word;
+  run.word = word;
+  // The burned notice stays up for a moment, so that fast typing doesn't wipe it straight away.
+  if (blocked.length) notice = { text: `${blocked.join(', ')} ${blocked.length > 1 ? 'are' : 'is'} burned`, until: Date.now() + 1500 };
+  else if (!(notice?.until > Date.now())) notice = null;
   save();
   drawGame();
-}
-
-function erase() {
-  if (run.phase !== 'play') return;
-  run.word = run.word.slice(0, -1);
-  rejected = false;
-  notice = null;
-  save();
-  drawGame();
+  blocked.forEach((c) => replay(TILES.get(c), 'flash', true));
 }
 
 function submit() {
   if (run.phase !== 'play') return;
   if (Date.now() >= run.deadline) return endRound('time');
-  if (run.word.length < 2) return fail(run.word ? 'Too short' : 'Type a word');
-  const question = currentQuestion(), result = judge(question, run.word);
+  const question = currentQuestion(), { word } = run;
+  if (word.length < 2) return refuse(word ? 'Too short' : 'Type a word first');
+  const result = judge(question, word);
   if (result) return endRound(result);
-  if (isNearMiss(question, run.word)) return fail('Not accepted. Check the spelling');
-  rejected = true;
-  fail('Not accepted');
+  refuse(`${word} not accepted` + (isNearMiss(question, word) ? '. Check the spelling' : ''));
+}
+
+/* A wrong guess shakes and clears the field. The round goes on. */
+function refuse(text) {
+  run.word = '';
+  $('answer').value = '';
+  notice = { text };
+  save();
+  drawGame();
+  replay($('form'), 'shake', true);
 }
 
 function resetLetters() {
   if (run.phase !== 'play' || run.resetRound || !run.burned.length) return;
   run.burned = [];
   run.resetRound = run.rounds.length + 1;
-  notice = { text: 'All 26 letters restored', error: false };
+  notice = { text: 'All 26 letters restored' };
   save();
   drawGame();
 }
@@ -707,23 +698,31 @@ function replay(node, className, add = false) {
   if (add) node.classList.add(className);
 }
 
-/* Fades the current screen out and the next one in. */
-let swapping = false;
-function show(name, onShown) {
-  if (swapping) return;
-  const current = document.querySelector('.screen:not([hidden])');
-  const swap = () => {
-    swapping = false;
-    if (current) { current.hidden = true; current.classList.remove('leaving'); }
-    ({ intro: drawIntro, game: drawGame, summary: drawSummary })[name]();
-    $(name).hidden = false;
-    scrollTo(0, 0);
-    if (onShown) onShown();
-  };
-  if (!current || calm()) return swap();
-  swapping = true;
-  current.classList.add('leaving');
-  setTimeout(swap, 170);
+/* Cross-fades to a screen. The new screen is live at once, because phones only open the keyboard
+   when the field is focused inside the tap itself. */
+function show(name) {
+  for (const screen of document.querySelectorAll('.screen:not([hidden])')) {
+    if (screen.id === name) continue;
+    screen.classList.add('leaving');
+    screen.inert = true;
+    setTimeout(() => { if (screen.classList.contains('leaving')) screen.hidden = true; }, calm() ? 0 : 220);
+  }
+  ({ intro: drawIntro, game: drawGame, summary: drawSummary })[name]();
+  const next = $(name);
+  next.classList.remove('leaving');
+  next.inert = false;
+  next.hidden = false;
+  scrollTo(0, 0);
+}
+const focusAnswer = () => $('answer').focus({ preventScroll: true });
+
+/* Opens the game. With a run already on the clock it resumes; otherwise the next round starts. */
+function openGame() {
+  show('game');
+  focusAnswer();
+  if (run.phase !== 'play') return startRound();
+  $('answer').value = run.word;
+  runClock();
 }
 
 /* ==================== Clock ==================== */
@@ -733,7 +732,7 @@ let frame = 0;
 function drawClock(left) {
   $('fill').style.transform = `scaleX(${left / ROUND_MS})`;
   setText('clock', (left / 1000).toFixed(1) + 's');
-  $('console').classList.toggle('low', left <= 5000);
+  $('stage').classList.toggle('low', left <= 5000);
 }
 function runClock() {
   cancelAnimationFrame(frame);
@@ -754,80 +753,57 @@ function runClock() {
 }
 
 /* ==================== Screens ==================== */
-const title = () => (run.mode === 'daily' ? `No. ${puzzleNumber(run.day)}` : 'Practice');
+const OUTCOME = { perfect: 'Perfect Forge', cleared: 'Cleared', skipped: 'Skipped', time: 'Out of time' };
+const title = () => (run.mode === 'daily' ? `Daily Run #${puzzleNumber(run.day)}` : 'Practice Mode');
 
 function drawIntro() {
   const daily = run.mode === 'daily', streak = currentStreak();
-  setText('edition', daily ? `No. ${puzzleNumber(run.day)}, ${formatDay(run.day)}` : 'Practice');
-  setText('begin', !daily ? 'Begin Practice Run' : run.phase === 'done' ? 'See Today’s Results'
-    : run.rounds.length ? `Continue at Round ${run.rounds.length + 1}` : 'Begin Daily Run');
-  setText('switch', daily ? 'Practice Mode' : 'Back to today’s puzzle');
+  setText('edition', daily ? `${title()}, ${formatDay(run.day)}` : title());
+  setText('begin', !daily ? 'Start Practice Run' : run.phase === 'done' ? 'See Today’s Results'
+    : run.rounds.length ? `Continue at Round ${run.rounds.length + 1}` : 'Start Daily Run');
+  setText('switch', daily ? 'Practice Mode' : 'Back to today’s run');
   setText('intro-note', !daily ? 'Five random prompts. Practice doesn’t affect your streak.' : streak ? `Streak: ${streak}` : '');
 }
 
-/* Adds or removes only the letters that changed, so each new one pops in by itself. */
-function drawWord(word) {
-  const box = $('word'), shown = [...box.querySelectorAll('span')];
-  let same = 0;
-  while (same < shown.length && same < word.length && shown[same].textContent === word[same]) same++;
-  shown.slice(same).forEach((node) => node.remove());
-  for (const c of word.slice(same)) $('caret').before(make('span', '', c));
-  box.style.setProperty('--n', word.length);
-}
-
-const OUTCOME = { perfect: 'Perfect Forge', cleared: 'Round Cleared', skipped: 'Skipped', time: 'Out of time' };
-
 function drawGame() {
   const playing = run.phase === 'play', last = run.phase === 'result' ? run.rounds[run.rounds.length - 1] : null;
-  const question = currentQuestion(), word = last ? last.word : run.word;
+  const question = currentQuestion();
 
-  setText('label', title());
+  setText('label', run.mode === 'daily' ? title() : '');
+  $('label').hidden = run.mode !== 'daily';
   $('leave').hidden = run.mode === 'daily';
-  setText('round', `Round ${Math.min(ROUNDS, run.rounds.length + (last ? 0 : 1))} of ${ROUNDS}`);
   setText('forges', `Perfect Forge ${forgeCount()}/${ROUNDS}`);
-  setText('letters-left', `${26 - run.burned.length} letters left`);
-  [...$('track').children].forEach((node, i) => {
-    const result = run.rounds[i]?.result;
-    node.className = !result ? '' : result === 'perfect' || result === 'cleared' ? result : 'missed';
-  });
-  if (run.phase === 'ready') drawClock(ROUND_MS);
-
+  setText('round', `Round ${Math.min(ROUNDS, run.rounds.length + (last ? 0 : 1))} of ${ROUNDS}`);
   setText('prompt', question.prompt);
-  drawWord(word);
-  $('word').className = rejected ? 'rejected' : '';
-  $('caret').hidden = !playing;
-  $('ledger').classList.toggle('perfect', last?.result === 'perfect');
-  $('ledger').setAttribute('aria-label', word ? `Your word: ${word}` : 'No letters typed');
+  $('stage').classList.toggle('perfect', last?.result === 'perfect');
+  if (last) $('answer').value = last.word;
 
   let status = '';
-  if (last) status = last.result === 'perfect' ? `Perfect Forge, +${FORGE_POINTS} PTS` : OUTCOME[last.result];
+  if (last) status = last.result === 'perfect' ? 'Perfect Forge!' : OUTCOME[last.result];
   else if (notice) status = notice.text;
   else if (playing && !hasPlayableAnswer(question, run.burned)) status = 'No accepted answer fits your letters' + (run.resetRound ? '' : '. Try a reset');
-  else if (run.word) status = `Burns ${uniqueLetters(run.word).join(' ')}`;
   setText('status', status);
-  $('status').className = (last ? last.result === 'perfect' : notice?.error) ? 'strong' : '';
+  $('status').classList.toggle('strong', !!last || !!notice);
 
   setText('reset', `Reset Letters (${run.resetRound ? 0 : 1} Left)`);
   $('reset').disabled = !playing || !!run.resetRound || !run.burned.length;
   $('skip').disabled = !playing;
-  for (const [letter, key] of KEYS) {
-    if (letter.length > 1) continue;
-    const dead = run.burned.includes(letter), used = !dead && run.word.includes(letter);
-    key.classList.toggle('dead', dead);
-    key.classList.toggle('used', used);
-    key.setAttribute('aria-disabled', dead);
-    key.setAttribute('aria-label', letter + (dead ? ', burned' : used ? ', in your word' : ''));
+  for (const [letter, tile] of TILES) {
+    const burned = run.burned.includes(letter);
+    tile.classList.toggle('burned', burned);
+    tile.classList.toggle('used', !burned && run.word.includes(letter));
+    tile.setAttribute('aria-label', letter + (burned ? ', burned' : ''));
   }
 }
 
 function drawSummary() {
-  const daily = run.mode === 'daily', forges = forgeCount();
-  const cleared = run.rounds.filter((r) => r.word).length;
+  const daily = run.mode === 'daily', cleared = run.rounds.filter((r) => r.word).length;
   const midnight = new Date((Math.floor(Date.now() / DAY_MS) + 1) * DAY_MS).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-  setText('sum-label', daily ? `CINDER No. ${puzzleNumber(run.day)}, ${formatDay(run.day)}` : 'CINDER Practice');
-  setText('tally', `${forges}/${ROUNDS}`);
-  setText('recap', `${forges * FORGE_POINTS} PTS. ${cleared} of ${ROUNDS} rounds cleared, ${26 - run.burned.length} letters left.`);
-  setText('record', daily ? `Streak ${currentStreak()}, best ${stats.bestStreak}. ${stats.forges} Perfect Forge ${stats.forges === 1 ? 'answer' : 'answers'} all time. The next puzzle starts at ${midnight} your time.` : '');
+  setText('sum-label', daily ? `${title()}, ${formatDay(run.day)}` : title());
+  setText('tally', `${forgeCount()}/${ROUNDS}`);
+  setText('recap', `${cleared} of ${ROUNDS} rounds cleared. ${26 - run.burned.length} letters left.`);
+  setText('record', `Streak ${currentStreak()}, best ${stats.bestStreak}. Perfect Forges all time: ${stats.forges}. The next daily run starts at ${midnight} your time.`);
+  $('record').hidden = !daily;
   setText('copy', 'Copy Results');
   setText('again', daily ? 'Practice Mode' : 'Play Another Set');
   $('home').hidden = daily;
@@ -835,12 +811,11 @@ function drawSummary() {
 
   $('rounds').replaceChildren(...run.rounds.map((round, i) => {
     const question = QUESTIONS.get(round.id), hit = round.result === 'perfect';
-    const row = make('li', '',
-      make('div', 'row',
-        make('div', '', make('p', 'quiet', question.prompt), make('p', 'answer' + (round.word ? '' : ' none'), round.word || 'No answer')),
-        make('p', 'verdict', OUTCOME[round.result], ...(hit ? [make('b', '', `+${FORGE_POINTS} PTS`)] : []))),
+    const row = make('li', hit ? 'hit' : '',
+      make('p', 'quiet', question.prompt),
+      make('div', 'row', make('p', 'word' + (round.word ? '' : ' none'), round.word || 'No answer'), make('p', 'verdict', OUTCOME[round.result])),
       make('p', 'quiet', round.burned.length ? 'Burned ' : 'No letters burned', ...round.burned.map((c) => make('s', '', c))),
-      make('p', 'secret' + (hit ? ' hit' : ''), make('span', '', hit ? 'You found the Perfect Forge:' : 'Perfect Forge:'), ' ',
+      make('p', 'secret', make('span', '', hit ? 'You found the Perfect Forge:' : 'Perfect Forge:'), ' ',
         make('b', '', question.secret + '.'), ' ' + question.note));
     row.style.setProperty('--i', i);
     return row;
@@ -851,7 +826,7 @@ function drawSummary() {
 function resultsText() {
   return [
     `CINDER ${title()}`,
-    `Perfect Forge: ${forgeCount()}/${ROUNDS} (${forgeCount() * FORGE_POINTS} PTS)`,
+    `Perfect Forge: ${forgeCount()}/${ROUNDS}`,
     '',
     ...run.rounds.map((r, i) => `${i + 1}. ${OUTCOME[r.result]}`),
     '',
@@ -862,40 +837,31 @@ function resultsText() {
 }
 
 /* ==================== Controls ==================== */
-const KEYS = new Map();
-function addKey(row, name, face, action) {
-  const cap = make('span', 'cap', face), key = make('button', name.length > 1 ? 'key wide' : 'key', cap);
-  key.type = 'button';
-  key.setAttribute('aria-label', name);
-  key.addEventListener('click', action);
-  row.append(key);
-  KEYS.set(name, key);
-}
-for (const letters of ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM']) {
-  const row = make('div'), bottom = letters[0] === 'Z';
-  if (bottom) addKey(row, 'Enter', make('b', '', 'Enter'), submit);
-  for (const c of letters) addKey(row, c, make('b', '', c), () => typeLetter(c));
-  if (bottom) addKey(row, 'Backspace', make('b', '', 'Del'), erase);
-  $('keys').append(row);
-}
-// A mouse click on a key leaves focus where it was, so a physical Enter always submits.
-$('keys').addEventListener('mousedown', (e) => e.preventDefault());
+const TILES = new Map([...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map((c) => [c, make('li', '', make('b', '', c), make('i'))]));
+$('strip').append(...TILES.values());
 
-const begin = () => {
-  if (run.phase === 'done') return show('summary');
-  show('game', startRound);
-};
-$('begin').addEventListener('click', begin);
-$('switch').addEventListener('click', () => { run.mode === 'daily' ? loadPractice() : loadDaily(); show('intro'); });
-$('leave').addEventListener('click', () => { loadDaily(); show('intro'); });
-$('home').addEventListener('click', () => { loadDaily(); show('intro'); });
+$('answer').addEventListener('input', onType);
+$('form').addEventListener('submit', (e) => { e.preventDefault(); submit(); focusAnswer(); });
+$('reset').addEventListener('click', () => { resetLetters(); focusAnswer(); });
+$('skip').addEventListener('click', () => { if (run.phase === 'play') endRound('skipped'); focusAnswer(); });
+// Tapping the stage or a game button must not close the phone keyboard.
+$('game').addEventListener('mousedown', (e) => { if (e.target !== $('answer')) e.preventDefault(); });
+$('stage').addEventListener('click', focusAnswer);
+// On desktop, typing works even if the field lost focus.
+addEventListener('keydown', (e) => {
+  if (!$('game').hidden && !$('game').inert && !e.ctrlKey && !e.metaKey && !e.altKey && /^[a-z]$/i.test(e.key)) focusAnswer();
+});
+
+$('begin').addEventListener('click', () => (run.phase === 'done' ? show('summary') : openGame()));
+const goHome = () => { $('answer').blur(); loadDaily(); show('intro'); };
+$('switch').addEventListener('click', () => { if (run.mode === 'practice') return goHome(); loadPractice(); show('intro'); });
+$('leave').addEventListener('click', goHome);
+$('home').addEventListener('click', goHome);
 $('again').addEventListener('click', () => {
   const again = run.mode === 'practice';
   loadPractice();
-  again ? show('game', startRound) : show('intro');
+  again ? openGame() : show('intro');
 });
-$('reset').addEventListener('click', resetLetters);
-$('skip').addEventListener('click', () => { if (run.phase === 'play') endRound('skipped'); });
 
 $('copy').addEventListener('click', async () => {
   try {
@@ -909,33 +875,17 @@ $('copy').addEventListener('click', async () => {
 });
 $('share-text').addEventListener('focus', (e) => e.target.select());
 
-addEventListener('keydown', (e) => {
-  if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing || $('game').hidden || swapping) return;
-  const button = e.target.closest?.('button'), letter = /^[a-z]$/i.test(e.key) ? e.key.toUpperCase() : null;
-  if (e.key === 'Enter' && button) return; // Enter on a focused button presses that button
-  const key = KEYS.get(letter || e.key);
-  if (!key) return;
-  if (letter) button?.blur();              // typing takes focus off a clicked button, so Enter submits the word
-  else e.preventDefault();
-  key.classList.add('down');
-  setTimeout(() => key.classList.remove('down'), 110);
-  if (e.key === 'Backspace') erase();
-  else if (e.repeat) return;
-  else if (letter) typeLetter(letter);
-  else submit();
-});
-
-// A page left open overnight picks up the new puzzle, but never drops a run in progress.
+// A page left open overnight picks up the new run, but never drops one in progress.
 function refreshDay() {
   const idle = run.phase === 'done' || (run.phase === 'ready' && $('game').hidden);
-  if (!document.hidden && !swapping && run.mode === 'daily' && idle && run.day !== today()) { loadDaily(); show('intro'); }
+  if (!document.hidden && run.mode === 'daily' && idle && run.day !== today()) goHome();
 }
 document.addEventListener('visibilitychange', refreshDay);
 addEventListener('focus', refreshDay);
 
 /* A round whose clock is still running resumes at once. Anything else waits on the intro screen. */
 loadDaily();
-if (run.phase === 'play') show('game', runClock);
+if (run.phase === 'play') openGame();
 else show('intro');
 </script>
 </body>
