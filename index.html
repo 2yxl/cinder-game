@@ -62,7 +62,15 @@ ol { padding: 0; list-style: none; }
 #intro { display: flex; flex-direction: column; align-items: center; min-height: 100vh; min-height: 100svh; padding: clamp(56px, 22vh, 210px) 0 20px; text-align: center; }
 #intro h1 { font-size: clamp(56px, 17vw, 88px); font-weight: 800; line-height: 1; letter-spacing: -.02em; }
 .rules { margin: 24px 0 32px; font-size: 17px; line-height: 1.8; }
-#edition { margin-top: 14px; }
+#edition { margin-top: 10px; }
+/* First load only: each line rises in turn. Everything is clickable from the first frame. */
+#intro.boot { animation: none; }
+#intro.boot > * { animation: boot .35s var(--ease) both; }
+#intro.boot > :nth-child(2) { animation-delay: 60ms; }
+#intro.boot > :nth-child(3) { animation-delay: 120ms; }
+#intro.boot > :nth-child(4) { animation-delay: 180ms; }
+#intro.boot > :nth-child(5) { animation-delay: 240ms; }
+@keyframes boot { from { opacity: 0; transform: translateY(12px); } }
 #practice { margin-top: auto; }
 
 /* ---------- Game ---------- */
@@ -77,17 +85,29 @@ ol { padding: 0; list-style: none; }
 #stage.leaving { opacity: 0; transform: translateX(-28px); animation: none; transition: opacity .1s linear, transform .1s linear; }
 @keyframes next { from { opacity: 0; transform: translateX(28px); } }
 #prompt { display: grid; place-items: center; min-height: 84px; padding: 10px 0; font-size: 25px; font-weight: 700; line-height: 1.2; letter-spacing: -.02em; text-wrap: balance; }
-#form { width: min(100%, 400px); margin: 0 auto; }
-#answer { display: block; width: 100%; height: 52px; padding: 0 12px; border: 1.5px solid var(--ink); border-radius: 4px; outline: 0; background: var(--white); caret-color: var(--blue); font-size: 24px; font-weight: 700; letter-spacing: .02em; text-align: center; text-transform: uppercase; appearance: none; }
-#answer::placeholder { color: #71717A; font-weight: 400; letter-spacing: 0; text-transform: none; opacity: 1; }
+#form { position: relative; width: min(100%, 400px); margin: 0 auto; }
+/* The real field keeps the caret, selection and phone keyboard, with see-through text. #word draws the same
+   letters on top, one element each, so that every letter can move by itself. The two must share these
+   text settings, or the caret drifts away from the letters. */
+#answer, #word { font-size: calc(24px * min(1, 14 / var(--n, 1))); font-weight: 700; letter-spacing: .02em; font-kerning: none; font-variant-ligatures: none; text-align: center; text-transform: uppercase; }
+#answer { display: block; width: 100%; height: 52px; padding: 0 12px; border: 1.5px solid var(--ink); border-radius: 4px; outline: 0; background: var(--white); color: transparent; -webkit-text-fill-color: transparent; caret-color: var(--blue); appearance: none; }
+#answer::selection { background: #DBEAFE; }
+#word { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; line-height: 1; pointer-events: none; }
+#word span { position: relative; flex: none; }
+#word span::after { content: attr(data-c); position: absolute; inset: 0; color: var(--green); opacity: 0; }
+#word b { display: block; font-weight: inherit; }
+/* Accepted: the wave. Each letter hops, snaps down and turns green, --step after the one before it. */
+.cleared #word span { animation: hop .26s var(--ease) calc(var(--i) * var(--step)) both; }
+.cleared #word span::after { opacity: 1; transition: opacity .12s linear calc(var(--i) * var(--step) + 40ms); }
+.cleared #word b { opacity: 0; transition: opacity .12s linear calc(var(--i) * var(--step) + 40ms); }
+@keyframes hop { 40% { transform: translateY(-6px) scale(1.1, 1.16); } 72% { transform: translateY(1px) scale(1.03, .9); } }
+#answer::placeholder { color: #71717A; -webkit-text-fill-color: #71717A; font-weight: 400; letter-spacing: 0; text-transform: none; opacity: 1; }
 #answer:focus { border-color: var(--blue); outline: 1.5px solid var(--blue); outline-offset: 0; }
-.shake #answer { animation: refuse .45s steps(1); }
-@keyframes refuse { 0% { border-color: var(--red); outline: 1.5px solid var(--red); } }
-.cleared #form { animation: none; }
-.cleared #form #answer { animation: none; border-color: var(--green); outline: 1.5px solid var(--green); }
+.refused #answer, .refused #answer:focus { border-color: var(--red); outline: 1.5px solid var(--red); }
+.cleared #form #answer { border-color: var(--green); outline: 1.5px solid var(--green); }
 .missed #form, .missed #prompt { opacity: .35; }
-.shake { animation: shake .28s var(--ease); }
-@keyframes shake { 15%, 55% { transform: translateX(-7px); } 35%, 75% { transform: translateX(7px); } }
+.shake { animation: shake .26s linear; }
+@keyframes shake { 20% { transform: translateX(-6px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(4px); } }
 #status { min-height: 24px; margin-top: 6px; color: var(--soft); font-size: 15px; line-height: 24px; overflow-wrap: anywhere; }
 .invalid #status { color: var(--red); font-weight: 600; }
 .cleared #status { color: var(--green); font-weight: 600; }
@@ -96,12 +116,14 @@ ol { padding: 0; list-style: none; }
 #strip { display: grid; grid-template-columns: repeat(13, minmax(0, 28px)); justify-content: center; gap: 3px; margin-top: 8px; }
 #strip li { position: relative; display: grid; place-items: center; height: 32px; border: 1px solid var(--line); border-radius: 2px; background: var(--white); font-size: 15px; font-weight: 600; line-height: 1; }
 #strip b { font-weight: inherit; }
-#strip li::after { content: ""; position: absolute; top: calc(50% - .75px); left: -2px; right: -2px; height: 1.5px; background: var(--red); opacity: 0; transform: rotate(-49deg) scaleX(0); transition: transform .3s var(--ease); }
+#strip li::before { content: attr(data-c); position: absolute; inset: -1px; display: grid; place-items: center; border-radius: 2px; background: var(--flat); color: var(--muted); opacity: 0; transition: opacity .16s linear var(--wait, 0ms); }
+#strip li::after { content: ""; position: absolute; top: calc(50% - .75px); left: -2px; right: -2px; height: 1.5px; background: var(--red); transform: rotate(-49deg) scaleX(0); transition: transform .24s var(--ease) var(--wait, 0ms); }
 #strip .used { border-color: var(--ink); background: var(--ink); color: var(--white); }
-#strip .burned { background: var(--flat); border-color: var(--flat); color: var(--muted); }
-#strip .burned::after { opacity: 1; transform: rotate(-49deg) scaleX(1); }
-#strip .flash { animation: flag .7s steps(1); }
-@keyframes flag { 0% { border-color: var(--red); background: var(--red); color: var(--white); } }
+#strip .burned::before { opacity: 1; }
+#strip .burned::after { transform: rotate(-49deg) scaleX(1); }
+#strip .pulse { animation: pulse .26s var(--ease) var(--wait) both; }
+@keyframes pulse { 45% { transform: scale(.9); } }
+#strip .flash::before { background: var(--red); color: var(--white); }
 
 .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 12px; }
 #game .actions { flex-wrap: nowrap; }
@@ -154,13 +176,13 @@ textarea { width: 100%; padding: 12px; border: 1.5px solid var(--ink); border-ra
 
     <main class="screen" id="intro" hidden>
       <h1>CINDER</h1>
+      <p class="soft" id="edition"></p>
       <ol class="rules">
         <li>Five prompts, 25 seconds each.</li>
         <li>Every letter you use burns.</li>
         <li>Each prompt hides one Perfect Forge.</li>
       </ol>
       <button type="button" class="btn main" id="begin"></button>
-      <p class="soft" id="edition"></p>
       <button type="button" class="link" id="practice">Practice Mode</button>
     </main>
 
@@ -173,6 +195,7 @@ textarea { width: 100%; padding: 12px; border: 1.5px solid var(--ink); border-ra
         <form id="form" autocomplete="off">
           <input id="answer" type="text" placeholder="Type one word" aria-label="Your answer, one word" maxlength="20"
             autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" data-1p-ignore data-lpignore="true">
+          <div id="word" aria-hidden="true"></div>
         </form>
         <p id="status" role="status"></p>
       </div>
@@ -415,7 +438,11 @@ const SETS = [
 const ROUNDS = 5;
 const ROUND_MS = 25000;
 const MAX_WORD = 20;
-const CONFIRM_MS = 300;            // the green flash or fade before the next prompt slides in
+const FADE_MS = 300;               // a skipped or missed round dims for this long
+const WAVE_STEP = 45;              // delay between letters in the wave
+const WAVE_LETTER = 260;           // how long each letter moves
+const WAVE_MAX = 500;              // long words close the gaps so that the whole wave stays under this
+const SLIDE_MS = 100;              // the old prompt sliding out
 const FIRST_DAY = '2026-12-28';   // the date of Daily Run #1
 const DAY_MS = 86400000;
 
@@ -618,16 +645,27 @@ function addRound(result) {
   notice = null;
 }
 
-/* Ends the round: a quick flash or fade, then straight on. It never says whether the answer was the
+const waveStep = (word) => Math.min(WAVE_STEP, (WAVE_MAX - WAVE_LETTER) / Math.max(1, word.length - 1));
+
+/* Ends the round: the letter wave or a dim, then straight on. It never says whether the answer was the
    Perfect Forge. That waits for the summary. */
 function endRound(result) {
   clearTimers();
   addRound(result);
   save();
   drawGame();
+  const { word } = run.rounds[run.rounds.length - 1];
+  if (word) {
+    const end = word.length;
+    $('answer').setSelectionRange(end, end);
+    $('form').classList.remove('shake', 'refused');
+    $('word').style.setProperty('--step', `${waveStep(word)}ms`);
+    uniqueLetters(word).forEach((c) => replay(TILES.get(c), 'pulse', true));
+  }
+  const hold = word && !calm() ? waveStep(word) * (word.length - 1) + WAVE_LETTER : FADE_MS;
   if (run.rounds.length < ROUNDS) {
-    later(() => $('stage').classList.add('leaving'), CONFIRM_MS - 100);
-    later(startRound, CONFIRM_MS);
+    later(() => $('stage').classList.add('leaving'), hold);
+    later(startRound, hold + SLIDE_MS);
     return;
   }
   later(() => {
@@ -636,7 +674,7 @@ function endRound(result) {
     if (run.mode === 'daily') recordDaily();
     $('answer').blur(); // puts the phone keyboard away
     show('summary');
-  }, CONFIRM_MS);
+  }, hold);
 }
 
 /* Reads the text field. The browser owns what is typed; the value is rewritten only when something has to
@@ -645,6 +683,7 @@ function onType() {
   const field = $('answer');
   if (run.phase !== 'play') {
     field.value = run.phase === 'result' ? run.rounds[run.rounds.length - 1].word : '';
+    drawWord();
     return;
   }
   const typed = field.value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z]/g, '');
@@ -657,28 +696,34 @@ function onType() {
   else if (!(notice?.until > Date.now())) notice = null;
   save();
   drawGame();
-  if (blocked.length) replay($('form'), 'shake', true);
-  blocked.forEach((c) => replay(TILES.get(c), 'flash', true));
+  if (blocked.length) shakeField();
+  blocked.forEach((c) => showFor(TILES.get(c), 'flash', 700));
 }
 
 function submit() {
   if (run.phase !== 'play') return;
   if (Date.now() >= run.deadline) return endRound('time');
   const question = currentQuestion(), { word } = run;
-  if (word.length < 2) return refuse(word ? 'Too short' : 'Type a word first');
+  if (word.length < 2) return refuse(word ? 'Too short' : 'Type a word first', true);
   const result = judge(question, word);
   if (result) return endRound(result);
-  refuse(`${word} not accepted` + (isNearMiss(question, word) ? '. Check the spelling' : ''));
+  const close = isNearMiss(question, word);
+  refuse(`${word} not accepted` + (close ? '. Check the spelling' : ''), close);
 }
 
-/* A wrong guess shakes and clears the field. The round goes on. */
-function refuse(text) {
-  run.word = '';
-  $('answer').value = '';
+/* A wrong guess shakes and stays put. It is left selected, so the next letter typed replaces it and
+   Backspace clears it in one press. A near miss or a short word keeps the caret at the end for fixing. */
+function refuse(text, keepCaret) {
   notice = { text, invalid: true, until: Date.now() + 900 };
-  save();
   drawGame();
+  shakeField();
+  const field = $('answer'), end = field.value.length;
+  field.setSelectionRange(keepCaret ? end : 0, end);
+}
+
+function shakeField() {
   replay($('form'), 'shake', true);
+  showFor($('form'), 'refused', 450);
 }
 
 function resetLetters() {
@@ -710,6 +755,30 @@ function replay(node, className, add = false) {
   if (add) node.classList.add(className);
 }
 
+/* Puts a class on for a moment. Asking again restarts the time. */
+const showing = new WeakMap();
+function showFor(node, className, ms) {
+  clearTimeout(showing.get(node));
+  node.classList.add(className);
+  showing.set(node, setTimeout(() => node.classList.remove(className), ms));
+}
+
+/* Draws the field's text one element per letter, touching only the letters that changed. */
+function drawWord() {
+  const box = $('word'), letters = [...$('answer').value];
+  letters.forEach((c, i) => {
+    let node = box.children[i];
+    if (!node) {
+      node = make('span', '', make('b'));
+      node.style.setProperty('--i', i);
+      box.append(node);
+    }
+    if (node.dataset.c !== c) { node.dataset.c = c; node.firstChild.textContent = c; }
+  });
+  while (box.children.length > letters.length) box.lastChild.remove();
+  $('form').style.setProperty('--n', Math.max(1, letters.length));
+}
+
 /* Cross-fades to a screen. The new screen is live at once, because phones only open the keyboard
    when the field is focused inside the tap itself. */
 function show(name) {
@@ -734,6 +803,7 @@ function openGame() {
   focusAnswer();
   if (run.phase !== 'play') return startRound();
   $('answer').value = run.word;
+  drawWord();
   runClock();
 }
 
@@ -783,6 +853,7 @@ function drawGame() {
   $('stage').classList.toggle('cleared', !!accepted);
   $('stage').classList.toggle('missed', !!last && !accepted);
   if (accepted) $('answer').value = last.word;
+  drawWord();
   // During play every accepted answer is green, so the bar can't give a Perfect Forge away.
   drawSegments('progress', (r) => (r.word ? 'cleared' : 'missed'));
   if (playing) $('progress').children[run.rounds.length].className = 'now';
@@ -800,7 +871,11 @@ function drawGame() {
   for (const [letter, tile] of TILES) {
     const burned = run.burned.includes(letter);
     tile.classList.toggle('burned', burned);
-    tile.classList.toggle('used', !burned && run.word.includes(letter));
+    // Letters of an accepted word stay inked until the wave reaches them.
+    const at = accepted ? last.word.indexOf(letter) : -1;
+    tile.style.setProperty('--wait', at < 0 ? '0ms' : `${at * waveStep(last.word)}ms`);
+    tile.classList.toggle('used', at >= 0 || (!burned && run.word.includes(letter)));
+    if (playing) tile.classList.remove('pulse');
     tile.setAttribute('aria-label', letter + (burned ? ', burned' : ''));
   }
 }
@@ -853,7 +928,7 @@ function resultsText() {
 }
 
 /* ==================== Controls ==================== */
-const TILES = new Map([...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map((c) => [c, make('li', '', make('b', '', c))]));
+const TILES = new Map([...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map((c) => { const tile = make('li', '', make('b', '', c)); tile.dataset.c = c; return [c, tile]; }));
 $('strip').append(...TILES.values());
 
 $('answer').addEventListener('input', onType);
@@ -869,7 +944,7 @@ addEventListener('keydown', (e) => {
 });
 
 $('begin').addEventListener('click', () => (run.phase === 'done' ? show('summary') : openGame()));
-const goHome = () => { $('answer').blur(); loadDaily(); show('intro'); };
+const goHome = () => { $('answer').blur(); loadDaily(); $('intro').classList.remove('boot'); show('intro'); };
 $('leave').addEventListener('click', goHome);
 $('home').addEventListener('click', goHome);
 for (const id of ['practice', 'again']) $(id).addEventListener('click', () => { loadPractice(); openGame(); });
@@ -898,7 +973,10 @@ addEventListener('focus', refreshDay);
 /* A round whose clock is still running resumes at once. Anything else waits on the intro screen. */
 loadDaily();
 if (run.phase === 'play') openGame();
-else show('intro');
+else {
+  $('intro').classList.add('boot');
+  show('intro');
+}
 </script>
 </body>
 </html>
