@@ -27,7 +27,7 @@ ol { padding: 0; list-style: none; }
 .column { display: grid; align-items: start; padding: 0 20px; }
 .rail { display: none; }
 @media (min-width: 1024px) {
-  .page { grid-template-columns: 160px minmax(0, 520px) 160px; gap: 56px; }
+  .page { grid-template-columns: 160px minmax(0, 520px) 160px; justify-content: space-between; padding: 0 24px; }
   .column { padding: 0; }
   .rail { position: sticky; top: 24px; display: block; width: 160px; height: 600px; margin-top: 24px; overflow: hidden; }
 }
@@ -44,9 +44,12 @@ ol { padding: 0; list-style: none; }
 .plain:disabled { opacity: .4; cursor: default; }
 
 /* ---------- Intro ---------- */
-#intro { padding: clamp(72px, 24vh, 230px) 0 48px; text-align: center; }
+#intro { display: flex; flex-direction: column; align-items: center; min-height: 100vh; min-height: 100svh; padding: clamp(64px, 23vh, 220px) 0 20px; text-align: center; }
 #intro h1 { font-size: clamp(56px, 17vw, 92px); font-weight: 800; line-height: 1; letter-spacing: -.055em; }
 #intro ol { margin: 28px 0 40px; color: var(--quiet); font-size: 17px; line-height: 1.9; }
+
+#edition { margin-top: 16px; }
+#practice { margin-top: auto; font-size: 14px; }
 
 /* ---------- Game ---------- */
 #game { padding: 8px 0 20px; text-align: center; }
@@ -66,12 +69,24 @@ ol { padding: 0; list-style: none; }
 #form::before, #form::after { content: ""; position: absolute; inset: auto 0 0; height: 2px; background: var(--faint); }
 #form::after { background: var(--ember); transform: scaleX(0); transition: transform .45s var(--ease); }
 #form:focus-within::after { transform: none; }
-.perfect #answer { color: var(--ember); }
 .shake { animation: shake .3s var(--ease); }
 @keyframes shake { 15%, 55% { transform: translateX(-9px); } 35%, 75% { transform: translateX(9px); } }
 #status { min-height: 24px; margin-top: 8px; color: var(--quiet); font-size: 15px; line-height: 24px; overflow-wrap: anywhere; }
 #status.strong { color: var(--text); }
-.perfect #status { color: var(--ember); font-weight: 700; }
+
+/* Between rounds: the outcome and the secret answer cover the prompt and the field for 1.8 seconds.
+   The field keeps its focus underneath, so a phone keyboard stays open. */
+#stage { position: relative; }
+#reveal { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; background: var(--canvas); opacity: 0; visibility: hidden; }
+#reveal.on { opacity: 1; visibility: visible; animation: fade .2s var(--ease); }
+#reveal.on > * { animation: enter .45s var(--ease) both; }
+#reveal.on #secret { animation: land .5s var(--ease) .12s both; }
+#reveal.leaving > * { opacity: 0; transform: translateY(-10px); animation: none; transition: opacity .18s var(--ease), transform .18s var(--ease); }
+@keyframes fade { from { opacity: 0; } }
+@keyframes land { from { opacity: 0; transform: scale(.86); } }
+#verdict { font-size: 17px; font-weight: 700; }
+#secret { font-size: min(44px, calc(118vw / var(--n, 8))); font-weight: 800; line-height: 1.2; letter-spacing: -.02em; }
+#reveal.hit #verdict, #reveal.hit #secret { color: var(--ember); }
 
 /* A-Z tracker. It shows state only; it is not a keyboard. */
 #strip { display: grid; grid-template-columns: repeat(13, 1fr); max-width: 380px; margin: 14px auto 0; }
@@ -79,13 +94,13 @@ ol { padding: 0; list-style: none; }
 #strip b { position: relative; display: inline-block; font-weight: inherit; transition: opacity .45s var(--ease); }
 #strip b::after { content: ""; position: absolute; inset: calc(50% - 1px) -4px auto; height: 2px; background: currentColor; transform: scaleX(0); transform-origin: 0 50%; transition: transform .45s var(--ease); }
 #strip .used { color: var(--ember); }
-#strip .burned b { opacity: .25; }
+#strip .burned b { opacity: .22; }
 #strip .burned b::after { transform: none; }
 #strip .flash { color: var(--ember); }
 #strip .flash b { animation: flash .9s var(--ease); }
-@keyframes flash { 0%, 55% { opacity: 1; transform: scale(1.5); } 100% { opacity: .25; transform: none; } }
+@keyframes flash { 0%, 55% { opacity: 1; transform: scale(1.5); } 100% { opacity: .22; transform: none; } }
 
-.actions { display: flex; justify-content: center; gap: 36px; margin-top: 10px; }
+.actions { display: flex; justify-content: center; gap: clamp(16px, 6vw, 36px); margin-top: 10px; }
 
 /* ---------- End screen ---------- */
 #summary { padding: clamp(28px, 8vh, 80px) 0 64px; }
@@ -113,7 +128,8 @@ textarea { width: 100%; padding: 12px; border: 0; border-radius: 8px; background
   #round { font-size: 17px; }
   #prompt { min-height: 230px; padding: 56px 0 44px; }
   #status { margin-top: 14px; }
-  #strip { grid-template-columns: repeat(26, 1fr); max-width: none; margin-top: 44px; }
+  #strip { margin-top: 32px; }
+  #strip li { height: 32px; line-height: 32px; }
   .actions { margin-top: 32px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
@@ -134,7 +150,9 @@ textarea { width: 100%; padding: 12px; border: 0; border-radius: 8px; background
         <li>Every letter you use burns.</li>
         <li>Find the secret Perfect Forge for +1.</li>
       </ol>
-      <button type="button" class="pill" id="begin">Play</button>
+      <button type="button" class="pill" id="begin"></button>
+      <p class="quiet" id="edition"></p>
+      <button type="button" class="plain" id="practice">Practice Mode</button>
     </main>
 
     <main class="screen" id="game" hidden>
@@ -147,10 +165,11 @@ textarea { width: 100%; padding: 12px; border: 0; border-radius: 8px; background
             autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" data-1p-ignore data-lpignore="true">
         </form>
         <p id="status" role="status"></p>
+        <div id="reveal" role="status"><p id="verdict"></p><p class="quiet" id="lead"></p><p id="secret"></p></div>
       </div>
       <ol id="strip" aria-label="Letters"></ol>
       <div class="actions">
-        <button type="button" class="plain" id="reset">Reset Letters (1)</button>
+        <button type="button" class="plain" id="reset">Reset Letters (1 Left)</button>
         <button type="button" class="plain" id="skip">Skip</button>
         <button type="button" class="plain" id="leave">Exit Practice</button>
       </div>
@@ -169,7 +188,7 @@ textarea { width: 100%; padding: 12px; border: 0; border-radius: 8px; background
           <button type="button" class="plain" id="home">Today’s Run</button>
         </div>
         <label class="quiet" id="blocked" hidden>Copying was blocked. Select the text here:
-          <textarea id="share-text" rows="12" readonly></textarea></label>
+          <textarea id="share-text" rows="5" readonly></textarea></label>
       </div>
     </main>
 
@@ -384,6 +403,7 @@ const SETS = [
 const ROUNDS = 5;
 const ROUND_MS = 25000;
 const MAX_WORD = 20;
+const REVEAL_MS = 1800;            // how long the secret answer shows between rounds
 const FIRST_DAY = '2026-12-28';   // the UTC date of Daily Run #1
 const DAY_MS = 86400000;
 
@@ -562,6 +582,7 @@ function startRound() {
   notice = null;
   save();
   $('answer').value = '';
+  $('reveal').classList.remove('on', 'leaving');
   replay($('prompt'), 'leaving');
   drawGame();
   runClock();
@@ -581,10 +602,10 @@ function endRound(result) {
   addRound(result);
   save();
   drawGame();
-  const hold = result === 'perfect' ? 2100 : 1100;
+  replay($('reveal'), 'on', true);
   if (run.rounds.length < ROUNDS) {
-    later(() => $('prompt').classList.add('leaving'), hold);
-    later(startRound, hold + (calm() ? 0 : 180));
+    later(() => $('reveal').classList.add('leaving'), REVEAL_MS - 180);
+    later(startRound, REVEAL_MS);
     return;
   }
   later(() => {
@@ -593,7 +614,7 @@ function endRound(result) {
     if (run.mode === 'daily') recordDaily();
     $('answer').blur(); // puts the phone keyboard away
     show('summary');
-  }, hold);
+  }, REVEAL_MS);
 }
 
 /* Reads the text field. The browser owns what is typed; the value is rewritten only when something has to
@@ -614,6 +635,7 @@ function onType() {
   else if (!(notice?.until > Date.now())) notice = null;
   save();
   drawGame();
+  if (blocked.length) replay($('form'), 'shake', true);
   blocked.forEach((c) => replay(TILES.get(c), 'flash', true));
 }
 
@@ -722,9 +744,10 @@ function runClock() {
 const OUTCOME = { perfect: 'Perfect Forge', cleared: 'Cleared', skipped: 'Skipped', time: 'Out of time' };
 const title = () => (run.mode === 'daily' ? `Daily Run #${puzzleNumber(run.day)}` : 'Practice Mode');
 
-/* The intro belongs to the daily run. Practice starts from the end screen. */
 function drawIntro() {
-  setText('begin', run.phase === 'done' ? 'Results' : run.rounds.length ? 'Continue' : 'Play');
+  const streak = currentStreak();
+  setText('begin', run.phase === 'done' ? 'See Today’s Results' : run.rounds.length ? `Continue at Round ${run.rounds.length + 1}` : 'Play Today’s Run');
+  setText('edition', `${title()}${streak ? `. Streak ${streak}` : ''}`);
 }
 
 function drawGame() {
@@ -732,19 +755,25 @@ function drawGame() {
   const question = currentQuestion();
 
   $('leave').hidden = run.mode === 'daily';
-  setText('round', `${Math.min(ROUNDS, run.rounds.length + (last ? 0 : 1))} / ${ROUNDS}`);
+  setText('round', `Round ${Math.min(ROUNDS, run.rounds.length + (last ? 0 : 1))} of ${ROUNDS}`);
   setText('prompt', question.prompt);
-  $('stage').classList.toggle('perfect', last?.result === 'perfect');
-  if (last) $('answer').value = last.word;
+  if (last) {
+    const hit = last.result === 'perfect';
+    $('answer').value = last.word;
+    $('reveal').classList.toggle('hit', hit);
+    setText('verdict', hit ? 'Perfect Forge +1' : OUTCOME[last.result]);
+    setText('lead', hit ? 'You found it' : 'The Perfect Forge was');
+    setText('secret', question.secret);
+    $('secret').style.setProperty('--n', question.secret.length);
+  }
 
   let status = '';
-  if (last) status = last.result === 'perfect' ? 'Perfect Forge +1' : OUTCOME[last.result];
-  else if (notice) status = notice.text;
+  if (notice) status = notice.text;
   else if (playing && !hasPlayableAnswer(question, run.burned)) status = 'No accepted answer fits your letters' + (run.resetRound ? '' : '. Try a reset');
   setText('status', status);
-  $('status').classList.toggle('strong', !!last || !!notice);
+  $('status').classList.toggle('strong', !!notice);
 
-  setText('reset', `Reset Letters (${run.resetRound ? 0 : 1})`);
+  setText('reset', `Reset Letters (${run.resetRound ? 0 : 1} Left)`);
   $('reset').disabled = !playing || !!run.resetRound || !run.burned.length;
   $('skip').disabled = !playing;
   for (const [letter, tile] of TILES) {
@@ -759,7 +788,7 @@ function drawSummary() {
   const daily = run.mode === 'daily', streak = currentStreak();
   const midnight = new Date((Math.floor(Date.now() / DAY_MS) + 1) * DAY_MS).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
   setText('tally', `${forgeCount()} / ${ROUNDS}`);
-  setText('record', daily ? `${title()}. Streak ${streak}. Next run at ${midnight}.` : title());
+  setText('record', daily ? `Streak ${streak}, best ${stats.bestStreak}. Next run at ${midnight}.` : title());
   setText('share', 'Share Results');
   setText('again', daily ? 'Practice Mode' : 'Another Practice Run');
   $('home').hidden = daily;
@@ -776,17 +805,15 @@ function drawSummary() {
   }));
 }
 
-/* Plain text that names no answers, so it is safe to share. */
+/* Five lines with no answers in them, so it is safe to share. */
+const MARK = { perfect: '★', cleared: '✓', skipped: '✕', time: '✕' };
 function resultsText() {
   return [
     `CINDER ${title()}`,
-    `Perfect Forge: ${forgeCount()}/${ROUNDS}`,
-    '',
-    ...run.rounds.map((r, i) => `${i + 1}. ${OUTCOME[r.result]}`),
-    '',
-    `Letters left: ${26 - run.burned.length} of 26`,
-    `Reset used: ${run.resetRound ? 'round ' + run.resetRound : 'no'}`,
-    ...(run.mode === 'daily' ? [`Streak: ${currentStreak()}`] : []),
+    `Perfect Forge ${forgeCount()}/${ROUNDS}`,
+    run.rounds.map((r) => MARK[r.result]).join(' '),
+    run.resetRound ? `Reset used in round ${run.resetRound}` : 'No reset used',
+    run.mode === 'daily' ? `Streak ${currentStreak()}` : `${26 - run.burned.length} letters left`,
   ].join('\n');
 }
 
@@ -810,14 +837,10 @@ $('begin').addEventListener('click', () => (run.phase === 'done' ? show('summary
 const goHome = () => { $('answer').blur(); loadDaily(); show('intro'); };
 $('leave').addEventListener('click', goHome);
 $('home').addEventListener('click', goHome);
-$('again').addEventListener('click', () => { loadPractice(); openGame(); });
+for (const id of ['practice', 'again']) $(id).addEventListener('click', () => { loadPractice(); openGame(); });
 
-/* Phones and tablets open their share sheet. Everywhere else the text is copied. */
 $('share').addEventListener('click', async () => {
   const text = resultsText();
-  if (navigator.share && matchMedia('(pointer: coarse)').matches) {
-    try { await navigator.share({ text }); return; } catch (error) { if (error.name === 'AbortError') return; }
-  }
   try {
     await navigator.clipboard.writeText(text);
     setText('share', 'Copied');
