@@ -4,187 +4,223 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#F7F5F0">
-<meta name="description" content="Five obscure prompts, 25 seconds each. Every letter you use is burned for the rest of the run.">
+<meta name="description" content="Five obscure prompts, 25 seconds each. Every letter you use burns for the rest of the run.">
 <title>CINDER</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23111'/%3E%3Cpath d='M21.5 11.5a7 7 0 1 0 0 9' fill='none' stroke='%23F7F5F0' stroke-width='3.5'/%3E%3Cpath d='M5 16h22' stroke='%23D9481E' stroke-width='2.5'/%3E%3C/svg%3E">
 <style>
 :root {
   color-scheme: light;
   --paper: #F7F5F0; --card: #FFFFFF; --ink: #111111; --quiet: #67635B; --line: #D6D3CD;
-  --edge: #B4AFA5; --burned: #E3E0D9; --ash: #8E8980; --vermilion: #D9481E; --vermilion-dark: #BC3A14;
+  --edge: #B4AFA5; --burned: #E9E6DF; --ash: #8E8980; --vermilion: #D9481E; --vermilion-dark: #BC3A14;
   --sans: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --serif: "Iowan Old Style", Charter, "Palatino Linotype", Palatino, Georgia, serif;
+  --type: "Courier Prime", "Courier New", Courier, monospace;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 * { box-sizing: border-box; margin: 0; min-width: 0; }
-html, body { height: 100%; }
-body { display: flex; flex-direction: column; background: var(--paper); color: var(--ink); font: 16px/1.5 var(--sans); -webkit-tap-highlight-color: transparent; }
+html { height: 100%; }
+body { min-height: 100%; background: var(--paper); color: var(--ink); font: 16px/1.5 var(--sans); -webkit-tap-highlight-color: transparent; }
 button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
+ul, ol { padding: 0; list-style: none; }
 :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 [hidden] { display: none !important; }
 .quiet { color: var(--quiet); font-size: 14px; }
 
-/* Header */
-header { border-bottom: 1px solid var(--line); }
-.wrap { width: 100%; max-width: 632px; margin: 0 auto; padding: 0 16px; }
-.bar { display: flex; align-items: center; gap: 16px; }
-.logo { margin-right: auto; font: 700 25px/1 var(--serif); letter-spacing: .03em; }
-.text { min-height: 44px; padding: 0; border: 0; background: none; font-size: 14px; text-decoration: underline; text-underline-offset: 4px; }
-nav { display: flex; gap: 20px; margin-bottom: -1px; }
-nav button { min-height: 40px; padding: 0; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--quiet); font-size: 14px; }
-nav button:hover { color: var(--ink); }
-nav button[aria-pressed=true] { border-color: var(--ink); color: var(--ink); font-weight: 600; }
+/* ---------- Page: the game between two ad rails ---------- */
+.page { display: grid; grid-template-columns: minmax(0, 540px); justify-content: center; min-height: 100vh; min-height: 100dvh; }
+.column { display: flex; flex-direction: column; padding: 0 16px; }
 
-/* Game */
-#game { flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; padding-top: 12px; padding-bottom: 18px; }
-.meta { display: flex; justify-content: space-between; font-size: 14px; font-variant-numeric: tabular-nums; }
-.card { flex: 1; max-height: 380px; display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--line); border-radius: 4px; background: var(--card); }
-.track { height: 6px; background: var(--burned); }
-#fill { height: 100%; background: var(--ink); transform-origin: 0 50%; }
-.info { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px 0; }
-.tag { padding: 1px 8px; border: 1px solid var(--line); border-radius: 3px; font-size: 13px; }
-#clock { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+/* Ad rails: hidden below 1024px, 160px wide from there, 300px wide from 1280px. */
+.rail { display: none; }
+@media (min-width: 1024px) {
+  .page { grid-template-columns: 160px minmax(0, 540px) 160px; gap: 32px; }
+  .column { padding: 0; }
+  .rail { position: sticky; top: 24px; display: grid; place-items: center; width: 100%; height: 600px; margin-top: 24px; overflow: hidden; border: 1px dashed var(--line); color: var(--ash); font-size: 13px; }
+}
+@media (min-width: 1280px) { .page { grid-template-columns: 300px minmax(0, 540px) 300px; } }
+
+/* ---------- Screens ---------- */
+.screen { flex: 1; display: flex; flex-direction: column; animation: rise .45s var(--ease) both; }
+.screen.leaving { opacity: 0; transform: translateY(-8px); animation: none; transition: opacity .16s var(--ease), transform .16s var(--ease); }
+@keyframes rise { from { opacity: 0; transform: translateY(12px); } }
+
+.btn { min-height: 48px; padding: 0 18px; border: 1px solid var(--edge); border-radius: 3px; background: var(--card); font-size: 15px; font-weight: 600; white-space: nowrap; transition: transform .18s var(--ease), opacity .18s var(--ease); }
+.btn:enabled:active { transform: translateY(2px); }
+.btn:disabled { opacity: .45; cursor: default; }
+.solid { border-color: var(--ink); background: var(--ink); color: var(--paper); }
+.link { min-height: 44px; padding: 0 4px; border: 0; background: none; font-size: 14px; text-decoration: underline; text-underline-offset: 4px; }
+
+/* ---------- Intro ---------- */
+#intro { align-items: stretch; justify-content: center; padding: 24px 0; }
+.sheet { border: 1px solid var(--line); background: var(--card); }
+.sheet > * { padding: 20px clamp(20px, 6vw, 36px); }
+.masthead { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; border-bottom: 1px solid var(--line); }
+.masthead h1 { font: 700 clamp(46px, 14vw, 68px)/1 var(--serif); letter-spacing: .01em; }
+.rules li { padding: 12px 0; border-bottom: 1px solid var(--line); }
+.rules li:first-child { padding-top: 0; }
+.rules li:last-child { padding-bottom: 0; border: 0; }
+.start { display: grid; justify-items: center; gap: 6px; padding-top: 0; text-align: center; }
+.start .btn { width: 100%; min-height: 54px; font-size: 17px; }
+
+/* ---------- Game ---------- */
+#game { justify-content: space-between; gap: 12px; padding: 10px 0 18px; }
+.top { display: flex; align-items: center; justify-content: space-between; min-height: 32px; }
+.logo { font: 700 23px/1 var(--serif); letter-spacing: .03em; }
+.top .link { min-height: 32px; }
+.track { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.track li { height: 4px; background: var(--line); }
+.track li::after { content: ""; display: block; height: 100%; background: var(--ink); transform: scaleX(0); transform-origin: 0 50%; transition: transform .5s var(--ease); }
+.track .cleared::after, .track .perfect::after, .track .missed::after { transform: none; }
+.track .perfect::after { background: var(--vermilion); }
+.track .missed::after { background: var(--ash); }
+.meta { display: flex; justify-content: space-between; margin-top: 8px; font-size: 14px; font-variant-numeric: tabular-nums; }
+
+.console { flex: 1; display: flex; flex-direction: column; max-height: 360px; overflow: hidden; border: 1px solid var(--ink); background: var(--card); }
+.time { height: 6px; background: var(--burned); }
+#fill { height: 100%; background: var(--ink); transform-origin: 0 50%; will-change: transform; }
+.info { display: flex; justify-content: space-between; align-items: center; padding: 10px 18px 0; font-size: 14px; }
+#clock { font: 700 16px/1.5 var(--type); font-variant-numeric: tabular-nums; }
 .low #fill { background: var(--vermilion); }
 .low #clock { color: var(--vermilion-dark); }
-.body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 10px 16px 16px; text-align: center; }
-.body h1 { font: 500 clamp(27px, 7vw, 38px)/1.1 var(--serif); letter-spacing: -.01em; text-wrap: balance; }
-#intro { max-width: 44ch; color: var(--quiet); }
-#tiles { display: flex; align-items: center; justify-content: center; gap: var(--gap); width: 100%; height: 56px; container-type: inline-size; }
-#tiles span { display: grid; place-items: center; width: min(48px, calc((100cqw - (var(--n) - 1) * var(--gap)) / var(--n))); aspect-ratio: 6 / 7; border: 1px solid var(--line); border-radius: 2px; font: 600 min(27px, calc(74cqw / var(--n)))/1 var(--serif); }
-#tiles .full { border-color: var(--ink); }
-#tiles .next { border-bottom: 3px solid var(--vermilion); }
-#tiles.rejected .full { border-color: var(--line); color: var(--ash); }
-#tiles.accepted .full { background: var(--ink); color: var(--paper); }
-#tiles.perfect .full { border-color: var(--vermilion); background: var(--vermilion); color: #fff; }
+.entry { flex: 1; display: flex; flex-direction: column; justify-content: space-evenly; gap: 10px; padding: 8px 18px 14px; animation: rise .45s var(--ease) both; }
+.entry.leaving { opacity: 0; transform: translateY(-10px); animation: none; transition: opacity .2s var(--ease), transform .2s var(--ease); }
+.entry h2 { font: 500 clamp(27px, 7vw, 38px)/1.1 var(--serif); letter-spacing: -.01em; text-wrap: balance; }
+
+/* The ledger line: typed letters sit on one rule, with no boxes */
+.ledger { position: relative; container-type: inline-size; }
+#word { display: flex; align-items: flex-end; height: 50px; padding-bottom: 5px; font: 700 min(38px, calc(100cqw / (var(--n, 0) + 1) / .7))/1 var(--type); }
+#word span { flex: none; width: .69em; text-align: center; transform-origin: 50% 100%; animation: pop .26s var(--ease) both; transition: opacity .2s var(--ease); }
+@keyframes pop { from { opacity: 0; transform: translateY(7px) scale(.6); } }
+#word.rejected span { opacity: .32; }
+#caret { flex: none; width: 3px; height: .92em; margin-left: 3px; background: var(--vermilion); animation: blink 1.06s infinite; }
+@keyframes blink { 0%, 48% { opacity: 1; } 52%, 100% { opacity: 0; } }
+.rule { position: relative; height: 2px; background: var(--ink); }
+.rule::after { content: ""; position: absolute; inset: -1px 0; background: var(--vermilion); transform: scaleX(0); transform-origin: 0 50%; transition: transform .5s var(--ease); }
+.ledger.perfect .rule::after { transform: none; }
+.ledger.perfect #word { color: var(--vermilion); }
+.shake { animation: shake .34s var(--ease); }
+@keyframes shake { 20%, 60% { transform: translateX(-7px); } 40%, 80% { transform: translateX(7px); } }
 #status { min-height: 1.5em; font-size: 15px; }
 #status.strong { color: var(--vermilion-dark); font-weight: 600; }
-.shake { animation: shake .28s; }
-@keyframes shake { 25%, 75% { transform: translateX(-5px); } 50% { transform: translateX(5px); } }
 
-/* Buttons */
 .actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.btn { min-height: 46px; padding: 0 16px; border: 1px solid var(--edge); border-radius: 4px; background: var(--card); font-size: 15px; font-weight: 600; white-space: nowrap; }
-.btn:hover:enabled { border-color: var(--ink); }
-.btn:disabled { border-color: var(--line); background: none; color: var(--ash); cursor: default; }
-.solid { border-color: var(--ink); background: var(--ink); color: var(--paper); }
 #reset { flex: 1.8; }
 #skip { flex: 1; }
 
-/* Flat keycaps with a heavier bottom edge that closes when pressed */
-#keys { display: grid; gap: 7px; margin: 0 -8px; }
+/* Console keys: a cap that sinks into its base. Every state change is transform or opacity. */
+#keys { display: grid; gap: 7px; }
 #keys > div { display: flex; gap: 5px; }
 #keys > div:nth-child(2) { padding: 0 5%; }
-.key { flex: 1 1 0; display: grid; place-items: center; height: 52px; padding: 0; border: 1px solid var(--edge); border-bottom-width: 3px; border-radius: 5px; background: var(--card); font-size: 17px; font-weight: 600; user-select: none; -webkit-user-select: none; }
-.key:active { border-bottom-width: 1px; transform: translateY(2px); }
-.key.wide { flex-grow: 1.55; font-size: 13px; }
-.key.used { border-color: var(--vermilion); color: var(--vermilion-dark); }
-.key.dead { border-color: var(--burned); border-bottom-width: 3px; background: var(--burned); color: var(--ash); font-weight: 500; text-decoration: line-through; text-decoration-thickness: 2px; cursor: not-allowed; transform: none; }
+.key { position: relative; flex: 1 1 0; height: 48px; padding: 0; border: 0; border-radius: 4px; background: var(--edge); user-select: none; -webkit-user-select: none; }
+.key.wide { flex-grow: 1.55; }
+.cap { position: absolute; inset: 0; display: grid; place-items: center; overflow: hidden; border: 1px solid var(--edge); border-radius: 4px; background: var(--card); font-size: 16px; font-weight: 600; transform: translateY(-3px); transition: transform .2s var(--ease); }
+.wide .cap { font-size: 13px; }
+.key:active .cap, .key.down .cap, .key.dead .cap { transform: none; transition-duration: .06s; }
+.cap::before { content: ""; position: absolute; inset: 0; background: var(--burned); opacity: 0; transition: opacity .35s var(--ease); }
+.cap::after { content: ""; position: absolute; inset: auto 0 0; height: 4px; background: var(--vermilion); transform: scaleX(0); transition: transform .24s var(--ease); }
+.used .cap::after { transform: none; }
+.cap b { position: relative; font-weight: 600; transition: opacity .35s var(--ease); }
+.cap b::after { content: ""; position: absolute; inset: calc(50% - 1px) -5px auto; height: 2px; background: currentColor; transform: scaleX(0); transform-origin: 0 50%; transition: transform .35s var(--ease); }
+.dead { cursor: not-allowed; }
+.dead .cap::before { opacity: 1; }
+.dead .cap b { opacity: .42; }
+.dead .cap b::after { transform: none; }
 
-/* Summary */
-#summary { display: grid; gap: 16px; padding-top: 24px; padding-bottom: 40px; }
-#summary h1 { font: 400 25px/1 var(--serif); }
-#summary h1 b { font-size: 62px; font-weight: 600; letter-spacing: -.02em; }
-#rounds { padding: 0; border-bottom: 1px solid var(--line); list-style: none; }
-#rounds li { display: grid; gap: 6px; padding: 14px 0; border-top: 1px solid var(--line); }
+/* ---------- Summary ---------- */
+#summary { gap: 16px; padding: 24px 0 40px; }
+.tally { display: flex; align-items: baseline; gap: 12px; font: 400 24px/1.1 var(--serif); }
+.tally b { font-size: 68px; font-weight: 700; line-height: 1; letter-spacing: -.02em; }
+#rounds { border-bottom: 1px solid var(--line); }
+#rounds li { display: grid; gap: 5px; padding: 14px 0; border-top: 1px solid var(--line); animation: rise .5s var(--ease) both; animation-delay: calc(var(--i) * 70ms + 80ms); }
 .row { display: flex; justify-content: space-between; gap: 16px; }
-.answer { font: 600 24px/1.2 var(--serif); overflow-wrap: anywhere; }
+.answer { font: 700 23px/1.2 var(--type); overflow-wrap: anywhere; }
 .answer.none { color: var(--quiet); font-weight: 400; }
-.points { flex: none; text-align: right; }
-.points b { display: block; font-size: 22px; line-height: 1.2; }
+.verdict { flex: none; font-size: 14px; text-align: right; }
+.verdict b { display: block; color: var(--vermilion-dark); }
 #rounds s { margin-right: 6px; color: var(--vermilion-dark); font-weight: 600; }
 .secret { font-size: 15px; }
 .secret span { color: var(--quiet); }
 .secret.hit span { color: var(--vermilion-dark); font-weight: 600; }
 textarea { width: 100%; padding: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font: 16px/1.4 var(--sans); }
 
-/* Help */
-dialog { width: min(460px, calc(100vw - 32px)); max-height: 90vh; margin: auto; padding: 24px; overflow: auto; border: 1px solid var(--ink); border-radius: 4px; background: var(--paper); color: var(--ink); }
-dialog::backdrop { background: rgb(0 0 0 / .6); }
-dialog h2 { font: 600 27px/1.2 var(--serif); }
-dialog p, dialog table { margin-top: 10px; }
-table { width: 100%; border-collapse: collapse; border-bottom: 1px solid var(--line); }
-th, td { padding: 6px 0; border-top: 1px solid var(--line); font-weight: 400; text-align: left; }
-td { font-weight: 600; text-align: right; }
-#close-help { width: 100%; margin-top: 16px; }
-
-@media (min-width: 640px) { #game { gap: 18px; padding-top: 20px; padding-bottom: 28px; } }
+@media (min-width: 640px) { #game { gap: 18px; padding: 18px 0 28px; } .key { height: 52px; } }
 @media (min-height: 900px) { #game { justify-content: center; gap: 24px; } }
-@media (max-height: 680px) { .key { height: 42px; } }
-@media (max-width: 379px) { #day { display: none; } }
-@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+@media (max-height: 680px) { .key { height: 42px; } .entry { gap: 4px; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
 </head>
 <body>
+<div class="page">
 
-<header>
-  <div class="wrap">
-    <div class="bar">
-      <span class="logo">CINDER</span>
-      <span class="quiet" id="streak"></span>
-      <button type="button" class="text" id="help">How to play</button>
-    </div>
-    <nav aria-label="Game mode">
-      <button type="button" data-mode="daily">Daily</button>
-      <button type="button" data-mode="practice">Practice Mode</button>
-    </nav>
+  <!-- LEFT AD RAIL. Paste your ad code in place of the span. Shown at 1024px and wider. -->
+  <aside class="rail" data-ad-slot="left-rail" aria-label="Advertisement"><span>Advertisement</span></aside>
+
+  <div class="column">
+
+    <main class="screen" id="intro" hidden>
+      <div class="sheet">
+        <div class="masthead"><h1>CINDER</h1><span class="quiet" id="edition"></span></div>
+        <ul class="rules">
+          <li>Five prompts, one word each. You have 25 seconds per prompt.</li>
+          <li>Every letter in an accepted answer burns for the rest of the run. You can reset all 26 once.</li>
+          <li>Any accepted word clears the round. Each prompt also hides one Perfect Forge answer, worth 100 PTS.</li>
+        </ul>
+        <div class="start">
+          <button type="button" class="btn solid" id="begin"></button>
+          <button type="button" class="link" id="switch"></button>
+          <p class="quiet" id="intro-note"></p>
+        </div>
+      </div>
+    </main>
+
+    <main class="screen" id="game" hidden>
+      <div>
+        <div class="top"><span class="logo">CINDER</span><span class="quiet" id="label"></span><button type="button" class="link" id="leave">Leave practice</button></div>
+        <ol class="track" id="track" aria-hidden="true"><li></li><li></li><li></li><li></li><li></li></ol>
+        <div class="meta"><span id="round"></span><span id="forges"></span><span id="letters-left"></span></div>
+      </div>
+      <section class="console" id="console">
+        <div class="time"><div id="fill"></div></div>
+        <div class="info"><span class="quiet">1 word</span><span id="clock" role="timer" aria-label="Seconds left"></span></div>
+        <div class="entry" id="entry">
+          <h2 id="prompt"></h2>
+          <div>
+            <div class="ledger" id="ledger" role="img"><div id="word"><i id="caret"></i></div><div class="rule"></div></div>
+            <p id="status" role="status" style="margin-top:10px"></p>
+          </div>
+        </div>
+      </section>
+      <div class="actions">
+        <button type="button" class="btn" id="reset">Reset Letters (1 Left)</button>
+        <button type="button" class="btn" id="skip">Skip</button>
+      </div>
+      <div id="keys" role="group" aria-label="Keyboard"></div>
+    </main>
+
+    <main class="screen" id="summary" hidden>
+      <div>
+        <p class="quiet" id="sum-label"></p>
+        <h1 class="tally"><b id="tally"></b> Perfect Forge</h1>
+        <p id="recap" style="margin-top:8px"></p>
+        <p class="quiet" id="record"></p>
+      </div>
+      <ol id="rounds"></ol>
+      <div class="actions">
+        <button type="button" class="btn solid" id="copy">Copy Results</button>
+        <button type="button" class="btn" id="again"></button>
+        <button type="button" class="link" id="home">Back to today’s puzzle</button>
+      </div>
+      <label class="quiet" id="blocked" hidden>Copying was blocked. Select the text here:
+        <textarea id="share-text" rows="12" readonly></textarea></label>
+    </main>
+
+    <noscript><p>CINDER needs JavaScript to run.</p></noscript>
   </div>
-</header>
 
-<main class="wrap" id="game">
-  <div class="meta">
-    <span id="round"></span><span id="day"></span><span id="points"></span><span id="letters-left"></span>
-  </div>
-  <section class="card" id="card">
-    <div class="track"><div id="fill"></div></div>
-    <div class="info"><span class="tag" id="words">1 word</span><span id="clock" role="timer" aria-label="Seconds left">25.0s</span></div>
-    <div class="body">
-      <h1 id="prompt"></h1>
-      <p id="intro"></p>
-      <button type="button" class="btn solid" id="start">Start</button>
-      <div id="tiles" role="img"></div>
-      <p id="status" role="status"></p>
-    </div>
-  </section>
-  <div class="actions">
-    <button type="button" class="btn" id="reset">Reset Letters (1 Left)</button>
-    <button type="button" class="btn" id="skip">Skip</button>
-  </div>
-  <div id="keys" role="group" aria-label="Keyboard"></div>
-</main>
+  <!-- RIGHT AD RAIL. Paste your ad code in place of the span. Shown at 1024px and wider. -->
+  <aside class="rail" data-ad-slot="right-rail" aria-label="Advertisement"><span>Advertisement</span></aside>
 
-<main class="wrap" id="summary" hidden>
-  <div>
-    <h1><b id="total"></b> of 500</h1>
-    <p id="recap" style="margin-top:8px"></p>
-    <p class="quiet" id="record"></p>
-  </div>
-  <ol id="rounds"></ol>
-  <div class="actions">
-    <button type="button" class="btn solid" id="copy">Copy Results</button>
-    <button type="button" class="btn" id="again"></button>
-  </div>
-  <label class="quiet" id="blocked" hidden>Copying was blocked. Select the text here:
-    <textarea id="share-text" rows="11" readonly></textarea></label>
-</main>
-
-<dialog id="dialog" aria-labelledby="help-title">
-  <h2 id="help-title">How to play</h2>
-  <p>Answer 5 prompts with one word each. You have 25 seconds per prompt.</p>
-  <p>Every letter in an accepted answer is burned for the rest of the run. OTTER burns O, T, E and R. Repeating a letter inside one word is fine.</p>
-  <p>Wrong guesses cost only time. If the clock runs out, or you skip, the round scores 0 and burns nothing. Answering faster earns nothing extra.</p>
-  <p><b>Reset Letters</b> restores all 26 letters. It works once per run and costs no points.</p>
-  <table>
-    <tr><th scope="row">Common</th><td>10</td></tr>
-    <tr><th scope="row">Uncommon</th><td>30</td></tr>
-    <tr><th scope="row">Niche</th><td>50</td></tr>
-    <tr><th scope="row">Perfect Forge</th><td>100</td></tr>
-  </table>
-  <p>Each prompt hides one Perfect Forge answer. You’ll see all five at the end. Everyone gets the same daily set, and a new one starts at 00:00 UTC.</p>
-  <p class="quiet">The clock keeps running while this is open, and while the page is closed.</p>
-  <button type="button" class="btn solid" id="close-help">Close</button>
-</dialog>
-
-<noscript><p style="padding:16px">CINDER needs JavaScript to run.</p></noscript>
-
+</div>
 <script>
 'use strict';
 
@@ -200,45 +236,35 @@ const SETS = [
       prompt: 'A fish',
       perfectForge: 'barreleye',
       note: 'A deep-sea fish with a transparent head. Its tubular eyes look up through its own forehead.',
-      niche: 'wrasse blenny goby gobi sculpin gurnard scorpionfish toadfish frogfish batfish triggerfish filefish boxfish cowfish trunkfish porcupinefish mola opah oarfish ribbonfish lancetfish hatchetfish viperfish dragonfish fangtooth gulper lanternfish bristlemouth cusk ling burbot tusk ide dace roach rudd tench chub barbel bleak gudgeon loach bitterling char arctic grayling cisco vendace powan smelt capelin sprat shad alewife menhaden pilchard brisling whitebait sild kipper bloater bonito skipjack albacore yellowfin bluefin escolar oilfish snoek sierra cobia remora jack pompano permit scad trevally amberjack yellowtail hamachi crevalle lookdown dorado dolphinfish tilefish porgy scup sheepshead dentex dorade pinfish croaker drum redfish weakfish meagre corvina spot grunt margate sweetlips surgeonfish tang unicornfish idol butterflyfish damselfish chromis anthias basslet hawkfish jawfish stargazer weever sandlance launce dory lumpfish lumpsucker snailfish poacher lingcod greenling sablefish rockfish thornyhead rosefish orfe zander sauger darter pumpkinseed warmouth muskellunge muskie pickerel gar bowfin paddlefish beluga sterlet bichir reedfish arapaima pirarucu arowana elephantnose knifefish mormyrid gymnarchus tigerfish payara pacu dorados oscar discus severum molly platy danio rasbora barb killifish mudskipper archerfish gourami snakehead corydoras pleco plecostomus candiru wels basa pangasius swai milkfish bonefish tarpon ladyfish conger moray wolffish gunnel eelpout prickleback pipefish seadragon trumpetfish cornetfish shrimpfish snipefish stickleback needlefish garfish halfbeak flyingfish saury silverside grunion roughy alfonsino squirrelfish soldierfish pineconefish brill dab megrim fluke sanddab tonguefish hogchoker chimaera ratfish sawfish guitarfish wobbegong dogfish thresher mako porbeagle tope manta hagfish remoras ayu omul taimen inconnu sheefish hucho hilsa rohu catla mrigal koaro inanga barramundi kahawai hoki tarakihi moki hapuka toothfish icefish nase vimba asp zingel huchen',
-      uncommon: 'mackerel anchovy snapper grouper perch barracuda marlin sturgeon mahi sole plaice turbot mullet monkfish anglerfish pufferfish puffer blowfish fugu lionfish angelfish guppy betta tetra seahorse walleye sunfish bluegill crappie minnow sailfish whitefish whiting pollock hake skate lamprey seabass bream blobfish koi hammerhead kingfish lungfish coelacanth stonefish parrotfish cichlid flatfish swordtail wahoo',
-      common: 'salmon tuna trout cod bass shark goldfish catfish swordfish clownfish herring sardine flounder halibut haddock carp eel pike piranha tilapia ray stingray',
+      answers: 'salmon tuna trout cod bass shark goldfish catfish swordfish clownfish herring sardine flounder halibut haddock carp eel pike piranha tilapia ray stingray mackerel anchovy snapper grouper perch barracuda marlin sturgeon mahi sole plaice turbot mullet monkfish anglerfish pufferfish puffer blowfish fugu lionfish angelfish guppy betta tetra seahorse walleye sunfish bluegill crappie minnow sailfish whitefish whiting pollock hake skate lamprey seabass bream blobfish koi hammerhead kingfish lungfish coelacanth stonefish parrotfish cichlid flatfish swordtail wahoo wrasse blenny goby gobi sculpin gurnard scorpionfish toadfish frogfish batfish triggerfish filefish boxfish cowfish trunkfish porcupinefish mola opah oarfish ribbonfish lancetfish hatchetfish viperfish dragonfish fangtooth gulper lanternfish bristlemouth cusk ling burbot tusk ide dace roach rudd tench chub barbel bleak gudgeon loach bitterling char arctic grayling cisco vendace powan smelt capelin sprat shad alewife menhaden pilchard brisling whitebait sild kipper bloater bonito skipjack albacore yellowfin bluefin escolar oilfish snoek sierra cobia remora jack pompano permit scad trevally amberjack yellowtail hamachi crevalle lookdown dorado dolphinfish tilefish porgy scup sheepshead dentex dorade pinfish croaker drum redfish weakfish meagre corvina spot grunt margate sweetlips surgeonfish tang unicornfish idol butterflyfish damselfish chromis anthias basslet hawkfish jawfish stargazer weever sandlance launce dory lumpfish lumpsucker snailfish poacher lingcod greenling sablefish rockfish thornyhead rosefish orfe zander sauger darter pumpkinseed warmouth muskellunge muskie pickerel gar bowfin paddlefish beluga sterlet bichir reedfish arapaima pirarucu arowana elephantnose knifefish mormyrid gymnarchus tigerfish payara pacu dorados oscar discus severum molly platy danio rasbora barb killifish mudskipper archerfish gourami snakehead corydoras pleco plecostomus candiru wels basa pangasius swai milkfish bonefish tarpon ladyfish conger moray wolffish gunnel eelpout prickleback pipefish seadragon trumpetfish cornetfish shrimpfish snipefish stickleback needlefish garfish halfbeak flyingfish saury silverside grunion roughy alfonsino squirrelfish soldierfish pineconefish brill dab megrim fluke sanddab tonguefish hogchoker chimaera ratfish sawfish guitarfish wobbegong dogfish thresher mako porbeagle tope manta hagfish remoras ayu omul taimen inconnu sheefish hucho hilsa rohu catla mrigal koaro inanga barramundi kahawai hoki tarakihi moki hapuka toothfish icefish nase vimba asp zingel huchen',
     },
     {
       id: 'deity',
       prompt: 'A god or goddess from any mythology',
       perfectForge: 'ninkasi',
       note: 'The Sumerian goddess of beer. A hymn to her, almost 4,000 years old, doubles as a brewing recipe.',
-      niche: 'iris hebe eris eos selene nyx erebus morpheus thanatos chronos rhea themis metis leto asclepius pontus proteus triton amphitrite tethys oceanus hyperion phoebe thalia aeolus boreas zephyrus notus harmonia phobos deimos momus plutus priapus eileithyia hygieia aether hemera ananke moros enyo palaemon bellona fortuna faunus flora pomona vertumnus terminus quirinus sol luna aurora somnus mors discordia concordia victoria consus portunus libitina cloacina silvanus lares salacia nerio proserpina orcus dis voltumna tinia uni menrva turan freyr njord njordr skadi bragi idun idunn sif vidar vali ullr ull hodr hoor forseti aegir ran sigyn nanna jord nerthus hermod ve vili mani khonsu khonshu khnum nephthys maat shu tefnut atum aten khepri montu mut min hapi hapy taweret bes neith serket selket wadjet nekhbet seshat meretseger wepwawet anhur satet heket imhotep renenutet anu enlil enki ea inanna ereshkigal nergal ninurta nabu shamash sin utu adad ashur tiamat apsu dumuzi tammuz ninhursag nisaba gula ishkur namtar el asherah anat astarte dagon mot yam eshmun melqart tanit resheph moloch chemosh milcom teshub tarhunt arinna kumarbi hebat ahura mazda mithra anahita ahriman verethragna agni surya varuna vayu yama kubera kartikeya skanda soma ushas aditi prithvi dyaus rudra narasimha varaha kama manasa radha sita chandra shani ganga chamunda murugan ayyappan amaterasu susanoo tsukuyomi izanagi izanami inari raijin fujin hachiman ebisu daikokuten benzaiten bishamonten hotei jurojin fukurokuju omoikane ryujin suijin kagutsuchi ukemochi tenjin guanyin mazu nezha nuwa fuxi pangu guandi xiwangmu zaoshen caishen yanluo leigong shennong huitzilopochtli tlaloc tezcatlipoca xipe xochiquetzal xochipilli mictlantecuhtli coatlicue tonatiuh chalchiuhtlicue ehecatl xolotl centeotl mixcoatl tlazolteotl mayahuel ometeotl huehueteotl itzamna kukulkan chaac ixchel buluc ixtab camazotz kinich hunab inti viracocha pachamama quilla supay illapa pachacamac kon bochica chia bachue tupa olorun olodumare obatala shango sango ogun oshun osun yemoja yemaya oya eshu elegba orunmila ochosi babalu olokun aganju mawu lisa nyame nyambe mulungu ngai unkulunkulu legba ghede erzulie damballa ala amadioha chukwu dagda brigid brigit lugh danu morrigan badb macha nuada cernunnos epona taranis esus teutates belenus belenos rhiannon arawn manannan lir aengus oengus ogma goibniu dianecht arianrhod ceridwen gwydion lleu bran don perun veles mokosh svarog dazhbog stribog triglav svetovit chernobog belobog lada yarilo morana marzanna rod perkunas laima saule dievas ukko ahti tapio mielikki tuoni louhi ilmatar maui tane tangaroa tangaloa rongo tu whiro tawhirimatea rangi papatuanuku haumia pele hina lono ku kane kanaloa hiiaka poliahu makemake haumea nafanua bathala mayari tala apolaki dewi sedna tornarsuk raven coyote glooscap manitou awonawilona kokopelli baiame bunjil sengen',
-      uncommon: 'artemis hephaestus demeter dionysus hestia persephone eros pan nike cronus gaia uranus helios hypnos hecate minerva juno diana vulcan vesta ceres bacchus saturn janus freya freyja frigg balder baldr tyr heimdall hel horus set seth thoth bastet bast hathor sekhmet ptah amun sobek geb nut brahma lakshmi saraswati hanuman krishna rama parvati durga indra ishtar marduk baal quetzalcoatl nemesis tyche',
-      common: 'zeus hera poseidon hades athena apollo ares aphrodite hermes thor odin loki ra jupiter mars venus mercury neptune cupid pluto shiva vishnu ganesh ganesha kali anubis osiris isis',
+      answers: 'zeus hera poseidon hades athena apollo ares aphrodite hermes thor odin loki ra jupiter mars venus mercury neptune cupid pluto shiva vishnu ganesh ganesha kali anubis osiris isis artemis hephaestus demeter dionysus hestia persephone eros pan nike cronus gaia uranus helios hypnos hecate minerva juno diana vulcan vesta ceres bacchus saturn janus freya freyja frigg balder baldr tyr heimdall hel horus set seth thoth bastet bast hathor sekhmet ptah amun sobek geb nut brahma lakshmi saraswati hanuman krishna rama parvati durga indra ishtar marduk baal quetzalcoatl nemesis tyche iris hebe eris eos selene nyx erebus morpheus thanatos chronos rhea themis metis leto asclepius pontus proteus triton amphitrite tethys oceanus hyperion phoebe thalia aeolus boreas zephyrus notus harmonia phobos deimos momus plutus priapus eileithyia hygieia aether hemera ananke moros enyo palaemon bellona fortuna faunus flora pomona vertumnus terminus quirinus sol luna aurora somnus mors discordia concordia victoria consus portunus libitina cloacina silvanus lares salacia nerio proserpina orcus dis voltumna tinia uni menrva turan freyr njord njordr skadi bragi idun idunn sif vidar vali ullr ull hodr hoor forseti aegir ran sigyn nanna jord nerthus hermod ve vili mani khonsu khonshu khnum nephthys maat shu tefnut atum aten khepri montu mut min hapi hapy taweret bes neith serket selket wadjet nekhbet seshat meretseger wepwawet anhur satet heket imhotep renenutet anu enlil enki ea inanna ereshkigal nergal ninurta nabu shamash sin utu adad ashur tiamat apsu dumuzi tammuz ninhursag nisaba gula ishkur namtar el asherah anat astarte dagon mot yam eshmun melqart tanit resheph moloch chemosh milcom teshub tarhunt arinna kumarbi hebat ahura mazda mithra anahita ahriman verethragna agni surya varuna vayu yama kubera kartikeya skanda soma ushas aditi prithvi dyaus rudra narasimha varaha kama manasa radha sita chandra shani ganga chamunda murugan ayyappan amaterasu susanoo tsukuyomi izanagi izanami inari raijin fujin hachiman ebisu daikokuten benzaiten bishamonten hotei jurojin fukurokuju omoikane ryujin suijin kagutsuchi ukemochi tenjin guanyin mazu nezha nuwa fuxi pangu guandi xiwangmu zaoshen caishen yanluo leigong shennong huitzilopochtli tlaloc tezcatlipoca xipe xochiquetzal xochipilli mictlantecuhtli coatlicue tonatiuh chalchiuhtlicue ehecatl xolotl centeotl mixcoatl tlazolteotl mayahuel ometeotl huehueteotl itzamna kukulkan chaac ixchel buluc ixtab camazotz kinich hunab inti viracocha pachamama quilla supay illapa pachacamac kon bochica chia bachue tupa olorun olodumare obatala shango sango ogun oshun osun yemoja yemaya oya eshu elegba orunmila ochosi babalu olokun aganju mawu lisa nyame nyambe mulungu ngai unkulunkulu legba ghede erzulie damballa ala amadioha chukwu dagda brigid brigit lugh danu morrigan badb macha nuada cernunnos epona taranis esus teutates belenus belenos rhiannon arawn manannan lir aengus oengus ogma goibniu dianecht arianrhod ceridwen gwydion lleu bran don perun veles mokosh svarog dazhbog stribog triglav svetovit chernobog belobog lada yarilo morana marzanna rod perkunas laima saule dievas ukko ahti tapio mielikki tuoni louhi ilmatar maui tane tangaroa tangaloa rongo tu whiro tawhirimatea rangi papatuanuku haumia pele hina lono ku kane kanaloa hiiaka poliahu makemake haumea nafanua bathala mayari tala apolaki dewi sedna tornarsuk raven coyote glooscap manitou awonawilona kokopelli baiame bunjil sengen',
     },
     {
       id: 'mineral',
       prompt: 'A gemstone or mineral',
       perfectForge: 'painite',
       note: 'Once listed as the rarest mineral on Earth, known for decades from only a few crystals.',
-      niche: 'beryl corundum chrysoberyl chalcedony chrysoprase chrysocolla sard sardonyx heliodor morganite goshenite bixbite kunzite hiddenite spodumene labradorite amazonite orthoclase microcline albite andesine oligoclase bytownite anorthite sanidine adularia rhodonite rhodochrosite azurite smithsonite cerussite aragonite dolomite magnesite siderite ankerite strontianite witherite fluorite fluorspar apatite pyromorphite mimetite vanadinite wavellite variscite vivianite monazite xenotime autunite torbernite carnotite uraninite pitchblende barite baryte celestine celestite anglesite anhydrite selenite alabaster epsomite alunite jarosite chalcanthite crocoite wulfenite scheelite wolframite powellite cassiterite rutile anatase brookite ilmenite perovskite chromite franklinite goethite limonite pyrolusite manganite psilomelane cuprite tenorite zincite periclase brucite gibbsite diaspore boehmite chalcopyrite bornite chalcocite covellite sphalerite wurtzite marcasite arsenopyrite cobaltite pentlandite pyrrhotite millerite nickeline molybdenite stibnite bismuthinite orpiment realgar enargite tetrahedrite tennantite proustite pyrargyrite acanthite argentite sylvite carnallite cryolite atacamite borax ulexite kernite colemanite boracite sinhalite jeremejevite taaffeite musgravite grandidierite benitoite poudretteite serendibite tugtupite larimar pectolite charoite sugilite howlite sodalite lazurite hauyne nosean lazulite cordierite iolite kyanite andalusite sillimanite staurolite topazolite almandine pyrope spessartine grossular andradite uvarovite demantoid tsavorite hessonite rhodolite olivine forsterite fayalite epidote zoisite thulite clinozoisite allanite idocrase vesuvianite titanite sphene datolite danburite axinite schorl elbaite dravite indicolite rubellite verdelite diopside augite hedenbergite jadeite nephrite enstatite hypersthene aegirine acmite wollastonite tremolite actinolite hornblende glaucophane riebeckite crocidolite anthophyllite chrysotile serpentine antigorite lizardite pyrophyllite kaolinite kaolin dickite montmorillonite illite vermiculite chlorite clinochlore muscovite biotite phlogopite lepidolite fuchsite glauconite prehnite apophyllite natrolite stilbite heulandite chabazite analcime analcite zeolite scolecite mesolite thomsonite laumontite scapolite nepheline leucite petalite pollucite cancrinite tektite moldavite coesite stishovite tridymite cristobalite aventurine prasiolite ametrine plasma hyalite moissanite bort carbonado ice hemimorphite dioptase cavansite okenite astrophyllite eudialyte kainite trona nahcolite natron gahnite euclase phenakite phenacite milarite',
-      uncommon: 'aquamarine peridot citrine lapis moonstone agate jasper obsidian malachite tourmaline zircon spinel bloodstone sunstone carnelian tanzanite alexandrite jet coral graphite talc gypsum mica pyrite calcite halite hematite magnetite galena sulfur platinum feldspar flint tigereye cinnabar bauxite',
-      common: 'diamond ruby emerald sapphire pearl opal amethyst topaz garnet turquoise jade quartz amber salt gold silver copper crystal coal onyx',
+      answers: 'diamond ruby emerald sapphire pearl opal amethyst topaz garnet turquoise jade quartz amber salt gold silver copper crystal coal onyx aquamarine peridot citrine lapis moonstone agate jasper obsidian malachite tourmaline zircon spinel bloodstone sunstone carnelian tanzanite alexandrite jet coral graphite talc gypsum mica pyrite calcite halite hematite magnetite galena sulfur platinum feldspar flint tigereye cinnabar bauxite beryl corundum chrysoberyl chalcedony chrysoprase chrysocolla sard sardonyx heliodor morganite goshenite bixbite kunzite hiddenite spodumene labradorite amazonite orthoclase microcline albite andesine oligoclase bytownite anorthite sanidine adularia rhodonite rhodochrosite azurite smithsonite cerussite aragonite dolomite magnesite siderite ankerite strontianite witherite fluorite fluorspar apatite pyromorphite mimetite vanadinite wavellite variscite vivianite monazite xenotime autunite torbernite carnotite uraninite pitchblende barite baryte celestine celestite anglesite anhydrite selenite alabaster epsomite alunite jarosite chalcanthite crocoite wulfenite scheelite wolframite powellite cassiterite rutile anatase brookite ilmenite perovskite chromite franklinite goethite limonite pyrolusite manganite psilomelane cuprite tenorite zincite periclase brucite gibbsite diaspore boehmite chalcopyrite bornite chalcocite covellite sphalerite wurtzite marcasite arsenopyrite cobaltite pentlandite pyrrhotite millerite nickeline molybdenite stibnite bismuthinite orpiment realgar enargite tetrahedrite tennantite proustite pyrargyrite acanthite argentite sylvite carnallite cryolite atacamite borax ulexite kernite colemanite boracite sinhalite jeremejevite taaffeite musgravite grandidierite benitoite poudretteite serendibite tugtupite larimar pectolite charoite sugilite howlite sodalite lazurite hauyne nosean lazulite cordierite iolite kyanite andalusite sillimanite staurolite topazolite almandine pyrope spessartine grossular andradite uvarovite demantoid tsavorite hessonite rhodolite olivine forsterite fayalite epidote zoisite thulite clinozoisite allanite idocrase vesuvianite titanite sphene datolite danburite axinite schorl elbaite dravite indicolite rubellite verdelite diopside augite hedenbergite jadeite nephrite enstatite hypersthene aegirine acmite wollastonite tremolite actinolite hornblende glaucophane riebeckite crocidolite anthophyllite chrysotile serpentine antigorite lizardite pyrophyllite kaolinite kaolin dickite montmorillonite illite vermiculite chlorite clinochlore muscovite biotite phlogopite lepidolite fuchsite glauconite prehnite apophyllite natrolite stilbite heulandite chabazite analcime analcite zeolite scolecite mesolite thomsonite laumontite scapolite nepheline leucite petalite pollucite cancrinite tektite moldavite coesite stishovite tridymite cristobalite aventurine prasiolite ametrine plasma hyalite moissanite bort carbonado ice hemimorphite dioptase cavansite okenite astrophyllite eudialyte kainite trona nahcolite natron gahnite euclase phenakite phenacite milarite',
     },
     {
       id: 'cooking',
       prompt: 'A way to prepare or cook food',
       perfectForge: 'spatchcock',
       note: 'To cut out a bird’s backbone and flatten it, so that it roasts quickly and evenly.',
-      niche: 'sousvide confit flambe chiffonade brunoise batonnet paysanne macedoine mirepoix tourne tourner supreme concasse emulsify temper clarify render bard lard larding barding truss lacquer nap nappe mount monter sweat shock refresh scald scallop shirr shir smother panfry stirfry stirfrying deepfry airfry plank spit rotisserie broast chargrill char blacken blister brulee gratinate gratin crimp dock proof prove leaven autolyse laminate shape bloom retard levain ladle decant degrease defat skim chine french frenching butterfly debone bone skin scale gut shuck hull pit core stem trim shell husk pluck dress joint quarter halve cube shred shave plane mandoline spiralize rice mill pound pulverize bruise muddle macerate marinade velvet velveting jerk tandoor tikka bhuna dum tadka tarka baghar chaunk balti korma karahi tempura teriyaki teppanyaki yakitori sukiyaki shabu nabe nimono agemono yakimono tataki robata katsu karaage hibachi bulgogi jjim jorim kimjang asado churrasco barbacoa pibil escabeche ceviche adobo boucan curanto pachamanca hangi umu imu luau luwombo potjie braai rechaud papillote etouffee fricassee ragout daube civet salmis blanquette matelote bourguignon ballotine galantine roulade terrine mousse quenelle rillette chaudfroid aspic gelee veloute liaison roux beurre meuniere almondine amandine provencal florentine lyonnaise mornay fermentation lactoferment nixtamalize dehydrate desiccate candy crystallize conserve jam jelly pot jug kipper corn souse reheat warm thaw defrost rest foam spherify gelify aerate centrifuge torch plate pipe rosette dust flour crust encrust pinch seize moisten thicken dilute fortify enrich bind sour sweeten devil curdle clabber culture churn age hang malt mull decoct percolate brew distill press juice squeeze ream sprout germinate parch pop puff flake flatten tenderize jaccard crosshatch lattice pare segment section wedge ribbon crinkle',
-      uncommon: 'simmer poach saute braise broil stew sear dice mince grate whisk knead marinate season baste glaze smoke pickle cure brine caramelize blanch reduce deglaze garnish julienne puree sift strain drain stuff toss dredge bread batter carve fold cream beat chill soak grind roll score scramble coddle parboil steep infuse ferment can preserve salt sprinkle zest drizzle crumble flip griddle rub coat fillet',
-      common: 'bake boil fry grill roast steam toast chop slice mix stir peel mash heat freeze cut cook cool dry melt pour whip blend crush microwave barbecue',
+      answers: 'bake boil fry grill roast steam toast chop slice mix stir peel mash heat freeze cut cook cool dry melt pour whip blend crush microwave barbecue simmer poach saute braise broil stew sear dice mince grate whisk knead marinate season baste glaze smoke pickle cure brine caramelize blanch reduce deglaze garnish julienne puree sift strain drain stuff toss dredge bread batter carve fold cream beat chill soak grind roll score scramble coddle parboil steep infuse ferment can preserve salt sprinkle zest drizzle crumble flip griddle rub coat fillet sousvide confit flambe chiffonade brunoise batonnet paysanne macedoine mirepoix tourne tourner supreme concasse emulsify temper clarify render bard lard larding barding truss lacquer nap nappe mount monter sweat shock refresh scald scallop shirr shir smother panfry stirfry stirfrying deepfry airfry plank spit rotisserie broast chargrill char blacken blister brulee gratinate gratin crimp dock proof prove leaven autolyse laminate shape bloom retard levain ladle decant degrease defat skim chine french frenching butterfly debone bone skin scale gut shuck hull pit core stem trim shell husk pluck dress joint quarter halve cube shred shave plane mandoline spiralize rice mill pound pulverize bruise muddle macerate marinade velvet velveting jerk tandoor tikka bhuna dum tadka tarka baghar chaunk balti korma karahi tempura teriyaki teppanyaki yakitori sukiyaki shabu nabe nimono agemono yakimono tataki robata katsu karaage hibachi bulgogi jjim jorim kimjang asado churrasco barbacoa pibil escabeche ceviche adobo boucan curanto pachamanca hangi umu imu luau luwombo potjie braai rechaud papillote etouffee fricassee ragout daube civet salmis blanquette matelote bourguignon ballotine galantine roulade terrine mousse quenelle rillette chaudfroid aspic gelee veloute liaison roux beurre meuniere almondine amandine provencal florentine lyonnaise mornay fermentation lactoferment nixtamalize dehydrate desiccate candy crystallize conserve jam jelly pot jug kipper corn souse reheat warm thaw defrost rest foam spherify gelify aerate centrifuge torch plate pipe rosette dust flour crust encrust pinch seize moisten thicken dilute fortify enrich bind sour sweeten devil curdle clabber culture churn age hang malt mull decoct percolate brew distill press juice squeeze ream sprout germinate parch pop puff flake flatten tenderize jaccard crosshatch lattice pare segment section wedge ribbon crinkle',
     },
     {
       id: 'capital',
       prompt: 'A national capital',
       perfectForge: 'ngerulmud',
       note: 'Palau’s seat of government since 2006, and the least populated capital of any country.',
-      niche: 'kuwait vatican ljubljana bratislava skopje tirana sarajevo podgorica pristina chisinau valletta nicosia andorra vaduz tbilisi yerevan astana tashkent bishkek dushanbe ashgabat ulaanbaatar ulanbator thimphu male naypyidaw vientiane dili sana sanaa manama maputo lilongwe gaborone windhoek maseru mbabane lobamba bloemfontein antananarivo victoria moroni gitega bujumbura kigali dodoma juba mogadishu djibouti asmara bangui ndjamena niamey bamako ouagadougou lome cotonou yamoussoukro monrovia freetown conakry bissau banjul praia nouakchott brazzaville kinshasa libreville malabo yaounde suva apia nukualofa funafuti yaren tarawa majuro palikir honiara vila moresby paramaribo georgetown sucre belmopan tegucigalpa guatemala basseterre roseau castries kingstown ramallah taipei hargeisa sukhumi tskhinvali nuuk torshavn putrajaya kotte jayawardenepura stepanakert laayoune',
-      uncommon: 'helsinki warsaw prague budapest bucharest sofia belgrade zagreb kyiv kiev bern reykjavik ankara baghdad tehran riyadh doha kabul islamabad dhaka kathmandu colombo hanoi manila jakarta singapore wellington nairobi tunis algiers tripoli rabat dakar accra abuja addis khartoum kampala pretoria harare caracas bogota quito santiago montevideo brasilia asuncion managua panama kingston nassau beirut damascus amman luxembourg monaco edinburgh cardiff belfast minsk riga vilnius tallinn baku lusaka bridgetown pyongyang luanda muscat',
-      common: 'london paris rome madrid berlin tokyo beijing washington ottawa moscow cairo athens dublin lisbon vienna brussels amsterdam bangkok delhi canberra oslo stockholm copenhagen seoul lima havana jerusalem',
+      answers: 'london paris rome madrid berlin tokyo beijing washington ottawa moscow cairo athens dublin lisbon vienna brussels amsterdam bangkok delhi canberra oslo stockholm copenhagen seoul lima havana jerusalem helsinki warsaw prague budapest bucharest sofia belgrade zagreb kyiv kiev bern reykjavik ankara baghdad tehran riyadh doha kabul islamabad dhaka kathmandu colombo hanoi manila jakarta singapore wellington nairobi tunis algiers tripoli rabat dakar accra abuja addis khartoum kampala pretoria harare caracas bogota quito santiago montevideo brasilia asuncion managua panama kingston nassau beirut damascus amman luxembourg monaco edinburgh cardiff belfast minsk riga vilnius tallinn baku lusaka bridgetown pyongyang luanda muscat kuwait vatican ljubljana bratislava skopje tirana sarajevo podgorica pristina chisinau valletta nicosia andorra vaduz tbilisi yerevan astana tashkent bishkek dushanbe ashgabat ulaanbaatar ulanbator thimphu male naypyidaw vientiane dili sana sanaa manama maputo lilongwe gaborone windhoek maseru mbabane lobamba bloemfontein antananarivo victoria moroni gitega bujumbura kigali dodoma juba mogadishu djibouti asmara bangui ndjamena niamey bamako ouagadougou lome cotonou yamoussoukro monrovia freetown conakry bissau banjul praia nouakchott brazzaville kinshasa libreville malabo yaounde suva apia nukualofa funafuti yaren tarawa majuro palikir honiara vila moresby paramaribo georgetown sucre belmopan tegucigalpa guatemala basseterre roseau castries kingstown ramallah taipei hargeisa sukhumi tskhinvali nuuk torshavn putrajaya kotte jayawardenepura stepanakert laayoune',
     },
   ],
   // Set 2
@@ -248,45 +274,35 @@ const SETS = [
       prompt: 'A dinosaur, by genus',
       perfectForge: 'yi',
       note: 'The shortest dinosaur name there is. Yi was a small gliding dinosaur with bat-like wings.',
-      niche: 'albertosaurus gorgosaurus daspletosaurus tarbosaurus acrocanthosaurus carcharodontosaurus suchomimus irritator ceratosaurus coelurus ornitholestes ornithomimus struthiomimus therizinosaurus deinocheirus troodon microraptor sinornithosaurus sinosauropteryx caudipteryx dromaeosaurus dakotaraptor buitreraptor austroraptor unenlagia rahonavis anchiornis mei saurornithoides stenonychosaurus zanabazar citipati khaan rinchenia gigantoraptor chirostenotes caenagnathus anzu ingenia avimimus conchoraptor nothronychus falcarius beipiaosaurus alxasaurus segnosaurus erlikosaurus shuvuuia mononykus patagonykus alvarezsaurus haplocheirus kol linhenykus yutyrannus dilong guanlong eotyrannus alioramus qianzhousaurus nanuqsaurus lythronax teratophoneus bistahieversor appalachiosaurus alectrosaurus moros majungasaurus abelisaurus rugops aucasaurus masiakasaurus noasaurus limusaurus elaphrosaurus rajasaurus cryolophosaurus monolophosaurus sinraptor yangchuanosaurus metriacanthosaurus neovenator megaraptor australovenator fukuiraptor mapusaurus tyrannotitan concavenator torvosaurus eustreptospondylus afrovenator dubreuillosaurus piatnitzkysaurus marshosaurus ichthyovenator siamosaurus oxalaia herrerasaurus eoraptor staurikosaurus sanjuansaurus tawa daemonosaurus liliensternus gojirasaurus procompsognathus segisaurus megapnosaurus syntarsus plateosaurus massospondylus lufengosaurus anchisaurus mussaurus riojasaurus melanorosaurus thecodontosaurus saturnalia yunnanosaurus aardonyx unaysaurus vulcanodon barapasaurus shunosaurus mamenchisaurus omeisaurus cetiosaurus turiasaurus zby jobaria camarasaurus barosaurus supersaurus amphicoelias dicraeosaurus amargasaurus brachytrachelopan nigersaurus rebbachisaurus limaysaurus giraffatitan europasaurus sauroposeidon euhelopus titanosaurus saltasaurus patagotitan dreadnoughtus futalognkosaurus puertasaurus alamosaurus rapetosaurus magyarosaurus opisthocoelicaudia nemegtosaurus isisaurus malawisaurus wintonotitan diamantinasaurus savannasaurus heterodontosaurus lesothosaurus fabrosaurus tianyulong scutellosaurus scelidosaurus emausaurus huayangosaurus kentrosaurus tuojiangosaurus miragaia dacentrurus chungkingosaurus wuerhosaurus hesperosaurus gastonia polacanthus hylaeosaurus nodosaurus sauropelta edmontonia panoplosaurus borealopelta gargoyleosaurus minmi euoplocephalus pinacosaurus saichania tarchia talarurus scolosaurus dyoplosaurus zuul ziapelta crichtonsaurus kunbarrasaurus struthiosaurus hypsilophodon thescelosaurus dryosaurus orodromeus oryctodromeus leaellynasaura agilisaurus tenontosaurus rhabdodon zalmoxes camptosaurus ouranosaurus mantellisaurus muttaburrasaurus altirhinus lurdusaurus probactrosaurus hadrosaurus maiasaura saurolophus prosaurolophus gryposaurus kritosaurus brachylophosaurus shantungosaurus lambeosaurus hypacrosaurus olorotitan charonosaurus tsintaosaurus telmatosaurus tethyshadros stegoceras homalocephale prenocephale stygimoloch dracorex goyocephale wannanosaurus psittacosaurus yinlong chaoyangsaurus archaeoceratops leptoceratops montanoceratops zuniceratops centrosaurus chasmosaurus pachyrhinosaurus einiosaurus achelousaurus monoclonius torosaurus pentaceratops anchiceratops arrhinoceratops kosmoceratops utahceratops nasutoceratops diabloceratops albertaceratops medusaceratops regaliceratops wendiceratops spinops spiclypeus mercuriceratops titanoceratops xenoceratops sinoceratops avaceratops udanoceratops bagaceratops nqwebasaurus nyasasaurus scipionyx juravenator scansoriopteryx epidexipteryx ambopteryx balaur halszkaraptor changyuraptor zhenyuanlong bambiraptor atrociraptor saurornitholestes pyroraptor variraptor achillobator adasaurus tsaagan linheraptor ubirajara chilesaurus',
-      uncommon: 'allosaurus ankylosaurus apatosaurus iguanodon spinosaurus parasaurolophus dilophosaurus gallimimus pachycephalosaurus compsognathus archaeopteryx megalosaurus carnotaurus oviraptor deinonychus utahraptor giganotosaurus corythosaurus edmontosaurus protoceratops styracosaurus baryonyx coelophysis argentinosaurus',
-      common: 'tyrannosaurus trex triceratops stegosaurus velociraptor brachiosaurus brontosaurus raptor diplodocus',
+      answers: 'tyrannosaurus trex triceratops stegosaurus velociraptor brachiosaurus brontosaurus raptor diplodocus allosaurus ankylosaurus apatosaurus iguanodon spinosaurus parasaurolophus dilophosaurus gallimimus pachycephalosaurus compsognathus archaeopteryx megalosaurus carnotaurus oviraptor deinonychus utahraptor giganotosaurus corythosaurus edmontosaurus protoceratops styracosaurus baryonyx coelophysis argentinosaurus albertosaurus gorgosaurus daspletosaurus tarbosaurus acrocanthosaurus carcharodontosaurus suchomimus irritator ceratosaurus coelurus ornitholestes ornithomimus struthiomimus therizinosaurus deinocheirus troodon microraptor sinornithosaurus sinosauropteryx caudipteryx dromaeosaurus dakotaraptor buitreraptor austroraptor unenlagia rahonavis anchiornis mei saurornithoides stenonychosaurus zanabazar citipati khaan rinchenia gigantoraptor chirostenotes caenagnathus anzu ingenia avimimus conchoraptor nothronychus falcarius beipiaosaurus alxasaurus segnosaurus erlikosaurus shuvuuia mononykus patagonykus alvarezsaurus haplocheirus kol linhenykus yutyrannus dilong guanlong eotyrannus alioramus qianzhousaurus nanuqsaurus lythronax teratophoneus bistahieversor appalachiosaurus alectrosaurus moros majungasaurus abelisaurus rugops aucasaurus masiakasaurus noasaurus limusaurus elaphrosaurus rajasaurus cryolophosaurus monolophosaurus sinraptor yangchuanosaurus metriacanthosaurus neovenator megaraptor australovenator fukuiraptor mapusaurus tyrannotitan concavenator torvosaurus eustreptospondylus afrovenator dubreuillosaurus piatnitzkysaurus marshosaurus ichthyovenator siamosaurus oxalaia herrerasaurus eoraptor staurikosaurus sanjuansaurus tawa daemonosaurus liliensternus gojirasaurus procompsognathus segisaurus megapnosaurus syntarsus plateosaurus massospondylus lufengosaurus anchisaurus mussaurus riojasaurus melanorosaurus thecodontosaurus saturnalia yunnanosaurus aardonyx unaysaurus vulcanodon barapasaurus shunosaurus mamenchisaurus omeisaurus cetiosaurus turiasaurus zby jobaria camarasaurus barosaurus supersaurus amphicoelias dicraeosaurus amargasaurus brachytrachelopan nigersaurus rebbachisaurus limaysaurus giraffatitan europasaurus sauroposeidon euhelopus titanosaurus saltasaurus patagotitan dreadnoughtus futalognkosaurus puertasaurus alamosaurus rapetosaurus magyarosaurus opisthocoelicaudia nemegtosaurus isisaurus malawisaurus wintonotitan diamantinasaurus savannasaurus heterodontosaurus lesothosaurus fabrosaurus tianyulong scutellosaurus scelidosaurus emausaurus huayangosaurus kentrosaurus tuojiangosaurus miragaia dacentrurus chungkingosaurus wuerhosaurus hesperosaurus gastonia polacanthus hylaeosaurus nodosaurus sauropelta edmontonia panoplosaurus borealopelta gargoyleosaurus minmi euoplocephalus pinacosaurus saichania tarchia talarurus scolosaurus dyoplosaurus zuul ziapelta crichtonsaurus kunbarrasaurus struthiosaurus hypsilophodon thescelosaurus dryosaurus orodromeus oryctodromeus leaellynasaura agilisaurus tenontosaurus rhabdodon zalmoxes camptosaurus ouranosaurus mantellisaurus muttaburrasaurus altirhinus lurdusaurus probactrosaurus hadrosaurus maiasaura saurolophus prosaurolophus gryposaurus kritosaurus brachylophosaurus shantungosaurus lambeosaurus hypacrosaurus olorotitan charonosaurus tsintaosaurus telmatosaurus tethyshadros stegoceras homalocephale prenocephale stygimoloch dracorex goyocephale wannanosaurus psittacosaurus yinlong chaoyangsaurus archaeoceratops leptoceratops montanoceratops zuniceratops centrosaurus chasmosaurus pachyrhinosaurus einiosaurus achelousaurus monoclonius torosaurus pentaceratops anchiceratops arrhinoceratops kosmoceratops utahceratops nasutoceratops diabloceratops albertaceratops medusaceratops regaliceratops wendiceratops spinops spiclypeus mercuriceratops titanoceratops xenoceratops sinoceratops avaceratops udanoceratops bagaceratops nqwebasaurus nyasasaurus scipionyx juravenator scansoriopteryx epidexipteryx ambopteryx balaur halszkaraptor changyuraptor zhenyuanlong bambiraptor atrociraptor saurornitholestes pyroraptor variraptor achillobator adasaurus tsaagan linheraptor ubirajara chilesaurus',
     },
     {
       id: 'pasta',
       prompt: 'A pasta shape',
       perfectForge: 'lorighittas',
       note: 'Twisted rings from the Sardinian village of Morgongiori, braided by hand for All Saints’ Day.',
-      niche: 'agnolotti anelli anellini bigoli bavette bavettine busiate calamarata calamari candele capunti cappelletti cappellacci caramelle casarecce caserecce casoncelli casunziei castellane cavatelli cencioni chitarra ciriole conchiglioni corzetti croxetti culurgiones ditaloni farfalline farfalloni fazzoletti fedelini fettucce filini foglie fregola fregula fusilloni garganelli gigli gramigna lagane lanterne lasagnette linguettine lumache lumaconi maccheroni maccheroncini mafalda mafalde mafaldine malloreddus maltagliati mandilli mezzelune mezzemaniche mostaccioli orecchioni paccheri passatelli pastina penchi pennette pennoni perciatelli pici pipe pipette pizzoccheri quadrefiore quadretti radiatori radiatore reginette ricciolini risi risoni sacchettini sacchettoni sagne scialatielli schlutzkrapfen sedani sorprese spaghettini spaghettoni stelle stelline stortini strangozzi strascinati stringozzi strozzapreti strozzapretti tagliolini tajarin testaroli tonnarelli torchio tortiglioni trenette triangoli tripoline troccoli trofie trottole tuffoli umbricelli vermicelloni vesuvio zitoni zite acini alfabeto occhi',
-      uncommon: 'farfalle fusilli rotini ziti gnocchi vermicelli tagliatelle pappardelle bucatini cannelloni manicotti conchiglie orecchiette cavatappi capellini tortelloni tortelli ditalini ditali gemelli campanelle couscous tubetti rotelle spirals',
-      common: 'stars rings tubes bows twists spaghetti penne macaroni lasagna lasagne ravioli linguine linguini fettuccine fettuccini shells bowtie bowties elbow elbows rigatoni angelhair noodles tortellini orzo wheels',
+      answers: 'stars rings tubes bows twists spaghetti penne macaroni lasagna lasagne ravioli linguine linguini fettuccine fettuccini shells bowtie bowties elbow elbows rigatoni angelhair noodles tortellini orzo wheels farfalle fusilli rotini ziti gnocchi vermicelli tagliatelle pappardelle bucatini cannelloni manicotti conchiglie orecchiette cavatappi capellini tortelloni tortelli ditalini ditali gemelli campanelle couscous tubetti rotelle spirals agnolotti anelli anellini bigoli bavette bavettine busiate calamarata calamari candele capunti cappelletti cappellacci caramelle casarecce caserecce casoncelli casunziei castellane cavatelli cencioni chitarra ciriole conchiglioni corzetti croxetti culurgiones ditaloni farfalline farfalloni fazzoletti fedelini fettucce filini foglie fregola fregula fusilloni garganelli gigli gramigna lagane lanterne lasagnette linguettine lumache lumaconi maccheroni maccheroncini mafalda mafalde mafaldine malloreddus maltagliati mandilli mezzelune mezzemaniche mostaccioli orecchioni paccheri passatelli pastina penchi pennette pennoni perciatelli pici pipe pipette pizzoccheri quadrefiore quadretti radiatori radiatore reginette ricciolini risi risoni sacchettini sacchettoni sagne scialatielli schlutzkrapfen sedani sorprese spaghettini spaghettoni stelle stelline stortini strangozzi strascinati stringozzi strozzapreti strozzapretti tagliolini tajarin testaroli tonnarelli torchio tortiglioni trenette triangoli tripoline troccoli trofie trottole tuffoli umbricelli vermicelloni vesuvio zitoni zite acini alfabeto occhi',
     },
     {
       id: 'architecture',
       prompt: 'An architectural feature',
       perfectForge: 'squinch',
       note: 'An arch built across the corner of a square room so that it can carry a dome.',
-      niche: 'architrave entablature frieze pilaster volute metope triglyph echinus abacus stylobate stereobate entasis fluting necking dentil modillion mutule guttae cyma ovolo cavetto torus scotia fillet astragal ogee corbel cantilever pendentive spandrel voussoir springer impost intrados extrados soffit fascia bargeboard vergeboard purlin quoin muntin mullion oculus lunette tympanum archivolt trumeau narthex chancel chevet ambulatory triforium clerestory presbytery sacristy choir squint pulpitum altar baptistery campanile belfry lantern finial crocket pinnacle fleche tracery trefoil quatrefoil cusp foil lancet mandorla rib boss lierne tierceron ridge hammerbeam kingpost queenpost strut brace tenon mortise mortice stud noggin nogging wattle daub ashlar rustication stucco machicolation crenellation merlon crenel embrasure bartizan barbican portcullis bailey keep donjon postern garderobe bastion oriel bay belvedere gazebo loggia pergola pavilion peristyle hypostyle propylaea cella naos pronaos opisthodomos adyton stoa tholos exedra peripteros pteroma acroterion antefix caryatid atlas telamon atlantes impluvium compluvium triclinium tablinum cubiculum hypocaust caldarium tepidarium frigidarium fornix coffer lacunar caisson wainscot wainscoting dado skirting baseboard architraves chamfer reglet reveal rebate rabbet coping cope string riser tread nosing newel winder stringer handrail spindle scupper downspout leader flashing weephole parging veneer broach iwan mihrab minbar muqarnas mashrabiya riwaq sahn qibla pishtaq jharokha chhatri chajja shikhara gopuram vimana mandapa garbhagriha stupa torana harmika dougong tokonoma engawa genkan shoji fusuma torii brise pilotis pier solarium scullery undercroft inglenook hob mantel mantelpiece overmantel hearth flue cowl fanlight sidelight casement sash astragals louver louvre shutter dovecote cresting',
-      uncommon: 'buttress vault gable eaves eave rafter truss joist lintel sill jamb frame transom foyer atrium spire steeple turret parapet cornice molding moulding facade portico pediment capital plinth pedestal keystone colonnade arcade nave apse transept crypt cloister veranda terrace dormer skylight cupola rotunda minaret buttresses gargoyle mezzanine alcove vestibule gutter battlement rampart portal landing banister balustrade baluster railing threshold cladding shingle',
-      common: 'roof wall door window floor ceiling stairs stair staircase column arch dome tower porch chimney balcony beam pillar attic basement hall lobby foundation brick steps gate deck room',
+      answers: 'roof wall door window floor ceiling stairs stair staircase column arch dome tower porch chimney balcony beam pillar attic basement hall lobby foundation brick steps gate deck room buttress vault gable eaves eave rafter truss joist lintel sill jamb frame transom foyer atrium spire steeple turret parapet cornice molding moulding facade portico pediment capital plinth pedestal keystone colonnade arcade nave apse transept crypt cloister veranda terrace dormer skylight cupola rotunda minaret buttresses gargoyle mezzanine alcove vestibule gutter battlement rampart portal landing banister balustrade baluster railing threshold cladding shingle architrave entablature frieze pilaster volute metope triglyph echinus abacus stylobate stereobate entasis fluting necking dentil modillion mutule guttae cyma ovolo cavetto torus scotia fillet astragal ogee corbel cantilever pendentive spandrel voussoir springer impost intrados extrados soffit fascia bargeboard vergeboard purlin quoin muntin mullion oculus lunette tympanum archivolt trumeau narthex chancel chevet ambulatory triforium clerestory presbytery sacristy choir squint pulpitum altar baptistery campanile belfry lantern finial crocket pinnacle fleche tracery trefoil quatrefoil cusp foil lancet mandorla rib boss lierne tierceron ridge hammerbeam kingpost queenpost strut brace tenon mortise mortice stud noggin nogging wattle daub ashlar rustication stucco machicolation crenellation merlon crenel embrasure bartizan barbican portcullis bailey keep donjon postern garderobe bastion oriel bay belvedere gazebo loggia pergola pavilion peristyle hypostyle propylaea cella naos pronaos opisthodomos adyton stoa tholos exedra peripteros pteroma acroterion antefix caryatid atlas telamon atlantes impluvium compluvium triclinium tablinum cubiculum hypocaust caldarium tepidarium frigidarium fornix coffer lacunar caisson wainscot wainscoting dado skirting baseboard architraves chamfer reglet reveal rebate rabbet coping cope string riser tread nosing newel winder stringer handrail spindle scupper downspout leader flashing weephole parging veneer broach iwan mihrab minbar muqarnas mashrabiya riwaq sahn qibla pishtaq jharokha chhatri chajja shikhara gopuram vimana mandapa garbhagriha stupa torana harmika dougong tokonoma engawa genkan shoji fusuma torii brise pilotis pier solarium scullery undercroft inglenook hob mantel mantelpiece overmantel hearth flue cowl fanlight sidelight casement sash astragals louver louvre shutter dovecote cresting',
     },
     {
       id: 'moon',
       prompt: 'A named moon in the solar system',
       perfectForge: 'weywot',
       note: 'The moon of Quaoar, an icy world beyond Neptune. It is named for a Tongva sky god.',
-      niche: 'amalthea himalia thebe elara pasiphae metis carme sinope lysithea ananke leda adrastea callirrhoe themisto praxidike iocaste harpalyke kalyke chaldene isonoe erinome taygete megaclite aitne autonoe euanthe hermippe sponde orthosie kale euporie thyone pasithee hegemone mneme aoede thelxinoe arche kallichore helike carpo eukelade cyllene kore herse dia eirene philophrosyne eupheme valetudo pandia ersa janus epimetheus helene telesto calypso atlas prometheus pandora pan ymir paaliaq tarvos ijiraq suttungr kiviuq mundilfari albiorix skathi erriapus siarnaq thrymr narvi methone pallene polydeuces daphnis aegir bebhionn bergelmir bestla farbauti fenrir fornjot hati hyrrokkin kari loge skoll surtur anthe jarnsaxa greip tarqeq aegaeon puck cordelia ophelia bianca cressida desdemona juliet portia rosalind belinda cupid mab perdita caliban sycorax prospero setebos stephano trinculo francisco margaret ferdinand nereid naiad thalassa despina galatea larissa proteus halimede psamathe sao laomedeia neso hippocamp nix hydra kerberos styx dysnomia hiiaka namaka vanth xiangliu tinia',
-      uncommon: 'phobos deimos enceladus mimas triton charon rhea dione tethys iapetus hyperion phoebe miranda ariel umbriel titania oberon',
-      common: 'moon luna titan europa io ganymede callisto',
+      answers: 'moon luna titan europa io ganymede callisto phobos deimos enceladus mimas triton charon rhea dione tethys iapetus hyperion phoebe miranda ariel umbriel titania oberon amalthea himalia thebe elara pasiphae metis carme sinope lysithea ananke leda adrastea callirrhoe themisto praxidike iocaste harpalyke kalyke chaldene isonoe erinome taygete megaclite aitne autonoe euanthe hermippe sponde orthosie kale euporie thyone pasithee hegemone mneme aoede thelxinoe arche kallichore helike carpo eukelade cyllene kore herse dia eirene philophrosyne eupheme valetudo pandia ersa janus epimetheus helene telesto calypso atlas prometheus pandora pan ymir paaliaq tarvos ijiraq suttungr kiviuq mundilfari albiorix skathi erriapus siarnaq thrymr narvi methone pallene polydeuces daphnis aegir bebhionn bergelmir bestla farbauti fenrir fornjot hati hyrrokkin kari loge skoll surtur anthe jarnsaxa greip tarqeq aegaeon puck cordelia ophelia bianca cressida desdemona juliet portia rosalind belinda cupid mab perdita caliban sycorax prospero setebos stephano trinculo francisco margaret ferdinand nereid naiad thalassa despina galatea larissa proteus halimede psamathe sao laomedeia neso hippocamp nix hydra kerberos styx dysnomia hiiaka namaka vanth xiangliu tinia',
     },
     {
       id: 'weapon',
       prompt: 'A historical weapon or piece of armor',
       perfectForge: 'misericorde',
       note: 'A slim dagger made to slip between armor plates and give a dying knight the mercy stroke.',
-      niche: 'falchion estoc zweihander flamberge katzbalger messer grossmesser backsword spadroon smallsword epee foil hanger baselard bollock rondel poniard poignard sgian skean cinquedea kris keris kukri khukuri katar pata talwar tulwar shamshir kilij yatagan pala nimcha flyssa saif jambiya khanjar kard pesh bichuwa chakram urumi khanda firangi parang barong kampilan bolo golok klewang mandau balisong dao jian guandao podao dadao changdao miao ji qiang spatha pugio sica falx rhomphaia xiphos kopis falcata makhaira harpe khopesh akinakes seax sax langseax ulfberht acinaces pilum hasta verutum plumbata sarissa dory dolon xyston kontos angon framea amentum atlatl woomera assegai iklwa knobkerrie knobkierie rungu shillelagh waddy nulla mere patu taiaha leiomano macuahuitl macana tepoztopilli maquahuitl bardiche billhook bill glaive guisarme voulge fauchard partisan ranseur spetum spontoon corseque lochaber poleaxe pollaxe bohemian maul godendag goedendag ahlspiess plancon pernach shestopyor bulawa buzdygan mancatcher francisca doloire labrys sagaris crowbill horseman piolet nagamaki naginata kanabo tetsubo nodachi odachi tachi wakizashi tanto aikuchi kaiken kodachi chokuto tessen jitte jutte kama kusarigama kunai bo jo tonfa eku nunti kusari manriki shikomizue yumi daikyu hwacha arbalest arbalist arquebus harquebus hackbut caliver petronel snaphance matchlock wheellock doglock musketoon carbine dragon derringer jezail culverin bombard basilisk falconet falcon saker serpentine demiculverin carronade petard mangonel onager scorpion springald espringal gastraphetes polybolos cheiroballistra bilbo caltrop garrote garrotte knuckleduster cestus caestus bagh sodegarami sasumata cuirass gorget pauldron pauldrons spaulder rerebrace couter vambrace bracer greave greaves cuisse cuisses poleyn sabaton sabatons solleret tasset tassets fauld culet plackart plackard besagew faulds hauberk haubergeon byrnie habergeon gambeson aketon doublet jupon surcoat brigandine jack lamellar scale scalemail laminar lorica segmentata hamata squamata linothorax manica ocrea pteruges subarmalis coif aventail camail chausses bevor bevior sallet bascinet barbute armet burgonet morion cabasset spangenhelm galea casque kettle stahlhelm kabuto menpo mempo kote suneate haidate sode domaru haramaki tosei oyoroi scutum parma aspis hoplon pelte pelta clipeus targe pavise heater kite rondache rotella adarga dhal ishlwangu caparison chanfron champron chamfron crinet peytral crupper barding',
-      uncommon: 'katana saber sabre rapier cutlass scimitar longsword broadsword claymore javelin trident halberd pike flail quarterstaff staff longbow trebuchet ballista bayonet blunderbuss machete tomahawk hatchet warhammer battleaxe shuriken nunchaku sai scythe gauntlet gauntlets breastplate visor buckler harpoon boomerang blowgun blowpipe dart bolt revolver grenade mortar gladius dirk stiletto cudgel morningstar cutlasses flintlock ram torch ninjato bolas quiver',
-      common: 'sword shield spear axe bow arrow knife helmet club cannon musket catapult mace armor armour hammer lance crossbow whip pistol rifle sling chainmail',
+      answers: 'sword shield spear axe bow arrow knife helmet club cannon musket catapult mace armor armour hammer lance crossbow whip pistol rifle sling chainmail katana saber sabre rapier cutlass scimitar longsword broadsword claymore javelin trident halberd pike flail quarterstaff staff longbow trebuchet ballista bayonet blunderbuss machete tomahawk hatchet warhammer battleaxe shuriken nunchaku sai scythe gauntlet gauntlets breastplate visor buckler harpoon boomerang blowgun blowpipe dart bolt revolver grenade mortar gladius dirk stiletto cudgel morningstar cutlasses flintlock ram torch ninjato bolas quiver falchion estoc zweihander flamberge katzbalger messer grossmesser backsword spadroon smallsword epee foil hanger baselard bollock rondel poniard poignard sgian skean cinquedea kris keris kukri khukuri katar pata talwar tulwar shamshir kilij yatagan pala nimcha flyssa saif jambiya khanjar kard pesh bichuwa chakram urumi khanda firangi parang barong kampilan bolo golok klewang mandau balisong dao jian guandao podao dadao changdao miao ji qiang spatha pugio sica falx rhomphaia xiphos kopis falcata makhaira harpe khopesh akinakes seax sax langseax ulfberht acinaces pilum hasta verutum plumbata sarissa dory dolon xyston kontos angon framea amentum atlatl woomera assegai iklwa knobkerrie knobkierie rungu shillelagh waddy nulla mere patu taiaha leiomano macuahuitl macana tepoztopilli maquahuitl bardiche billhook bill glaive guisarme voulge fauchard partisan ranseur spetum spontoon corseque lochaber poleaxe pollaxe bohemian maul godendag goedendag ahlspiess plancon pernach shestopyor bulawa buzdygan mancatcher francisca doloire labrys sagaris crowbill horseman piolet nagamaki naginata kanabo tetsubo nodachi odachi tachi wakizashi tanto aikuchi kaiken kodachi chokuto tessen jitte jutte kama kusarigama kunai bo jo tonfa eku nunti kusari manriki shikomizue yumi daikyu hwacha arbalest arbalist arquebus harquebus hackbut caliver petronel snaphance matchlock wheellock doglock musketoon carbine dragon derringer jezail culverin bombard basilisk falconet falcon saker serpentine demiculverin carronade petard mangonel onager scorpion springald espringal gastraphetes polybolos cheiroballistra bilbo caltrop garrote garrotte knuckleduster cestus caestus bagh sodegarami sasumata cuirass gorget pauldron pauldrons spaulder rerebrace couter vambrace bracer greave greaves cuisse cuisses poleyn sabaton sabatons solleret tasset tassets fauld culet plackart plackard besagew faulds hauberk haubergeon byrnie habergeon gambeson aketon doublet jupon surcoat brigandine jack lamellar scale scalemail laminar lorica segmentata hamata squamata linothorax manica ocrea pteruges subarmalis coif aventail camail chausses bevor bevior sallet bascinet barbute armet burgonet morion cabasset spangenhelm galea casque kettle stahlhelm kabuto menpo mempo kote suneate haidate sode domaru haramaki tosei oyoroi scutum parma aspis hoplon pelte pelta clipeus targe pavise heater kite rondache rotella adarga dhal ishlwangu caparison chanfron champron chamfron crinet peytral crupper barding',
     },
   ],
   // Set 3
@@ -296,45 +312,35 @@ const SETS = [
       prompt: 'A bone or muscle in the human body',
       perfectForge: 'stapedius',
       note: 'The smallest skeletal muscle in the body. It steadies a tiny bone in the middle ear.',
-      niche: 'frontal parietal temporal occipital sphenoid ethmoid zygomatic nasal lacrimal palatine vomer hyoid malleus incus atlas axis manubrium gladiolus xiphoid scaphoid lunate triquetrum pisiform trapezium trapezoid capitate hamate ilium ischium pubis talus calcaneus navicular cuboid cuneiform sesamoid fabella ossicle temporalis buccinator platysma orbicularis risorius mentalis procerus frontalis occipitalis sternocleidomastoid scalene splenius longus rhomboid rhomboids infraspinatus supraspinatus subscapularis serratus intercostal intercostals rectus psoas iliacus iliopsoas sartorius gracilis pectineus adductor piriformis gastrocnemius soleus plantaris popliteus tibialis peroneus fibularis brachialis brachioradialis coracobrachialis anconeus supinator pronator multifidus semispinalis semitendinosus semimembranosus latissimus myocardium uvula cremaster vastus digastric mylohyoid stylohyoid geniohyoid omohyoid nasalis detrusor',
-      uncommon: 'tibia fibula patella humerus radius ulna clavicle scapula sternum pelvis sacrum coccyx vertebra cranium mandible maxilla deltoid deltoids trapezius traps lats diaphragm quadriceps pectoral pectorals gluteus abdominals metacarpal metatarsal phalanx phalanges stapes stirrup anvil hammer oblique obliques knucklebone masseter',
-      common: 'butt bum skull rib spine jaw jawbone hip shin femur biceps bicep triceps tricep abs quads quad glutes glute calf pecs hamstring hamstrings heart tongue kneecap collarbone tailbone breastbone cheekbone backbone shinbone thighbone anklebone wristbone heel',
+      answers: 'butt bum skull rib spine jaw jawbone hip shin femur biceps bicep triceps tricep abs quads quad glutes glute calf pecs hamstring hamstrings heart tongue kneecap collarbone tailbone breastbone cheekbone backbone shinbone thighbone anklebone wristbone heel tibia fibula patella humerus radius ulna clavicle scapula sternum pelvis sacrum coccyx vertebra cranium mandible maxilla deltoid deltoids trapezius traps lats diaphragm quadriceps pectoral pectorals gluteus abdominals metacarpal metatarsal phalanx phalanges stapes stirrup anvil hammer oblique obliques knucklebone masseter frontal parietal temporal occipital sphenoid ethmoid zygomatic nasal lacrimal palatine vomer hyoid malleus incus atlas axis manubrium gladiolus xiphoid scaphoid lunate triquetrum pisiform trapezium trapezoid capitate hamate ilium ischium pubis talus calcaneus navicular cuboid cuneiform sesamoid fabella ossicle temporalis buccinator platysma orbicularis risorius mentalis procerus frontalis occipitalis sternocleidomastoid scalene splenius longus rhomboid rhomboids infraspinatus supraspinatus subscapularis serratus intercostal intercostals rectus psoas iliacus iliopsoas sartorius gracilis pectineus adductor piriformis gastrocnemius soleus plantaris popliteus tibialis peroneus fibularis brachialis brachioradialis coracobrachialis anconeus supinator pronator multifidus semispinalis semitendinosus semimembranosus latissimus myocardium uvula cremaster vastus digastric mylohyoid stylohyoid geniohyoid omohyoid nasalis detrusor',
     },
     {
       id: 'cheese',
       prompt: 'A cheese',
       perfectForge: 'pule',
       note: 'A Serbian donkey-milk cheese, often called the most expensive in the world.',
-      niche: 'chubut taleggio comte reblochon epoisses morbier cantal beaufort tomme mimolette cotija oaxaca scamorza caciocavallo stracchino crescenza robiola bitto castelmagno montasio piave ossau vacherin appenzeller tilsit tilsiter sbrinz idiazabal mahon cabrales tetilla roncal zamorano torta serra azeitao evora gjetost brunost geitost nokkelost danbo esrom samso maribo leipajuusto juustoleipa leyden leiden maasdam leerdammer passendale chimay herve caerphilly cornish yarg caboc crowdie dunlop cashel durrus gubbeen stichelton livarot langres chaource coulommiers valencay selles crottin chabichou banon rocamadour bleu fourme salers laguiole maroilles brillat saintnectaire kashkaval sirene kefalotyri kasseri graviera mizithra manouri anthotyro ladotyri kaymak labneh nabulsi akkawi ackawi jibneh shanklish chhena khoa chechil sulguni oscypek bryndza liptauer olomoucke korbacik telemea paski urda ement humboldt teleme coalho minas requeijao panela asadero canestrato ragusano pannerone caciotta caprino graukase harzer cambozola saga dorblu bergkase tyn kars tulum lor ezine beyaz',
-      uncommon: 'camembert gruyere manchego gorgonzola roquefort stilton edam emmental emmentaler havarti mascarpone muenster munster asiago pecorino romano paneer burrata monterey pepperjack jack limburger fontina parmigiano reggiano jarlsberg queso boursin wensleydale cheshire gloucester leicester lancashire raclette chevre babybel quark neufchatel philadelphia parmigianoreggiano',
-      common: 'cheddar curd curds brie mozzarella parmesan swiss feta gouda american cottage cream blue goat provolone ricotta colby string halloumi',
+      answers: 'cheddar curd curds brie mozzarella parmesan swiss feta gouda american cottage cream blue goat provolone ricotta colby string halloumi camembert gruyere manchego gorgonzola roquefort stilton edam emmental emmentaler havarti mascarpone muenster munster asiago pecorino romano paneer burrata monterey pepperjack jack limburger fontina parmigiano reggiano jarlsberg queso boursin wensleydale cheshire gloucester leicester lancashire raclette chevre babybel quark neufchatel philadelphia parmigianoreggiano chubut taleggio comte reblochon epoisses morbier cantal beaufort tomme mimolette cotija oaxaca scamorza caciocavallo stracchino crescenza robiola bitto castelmagno montasio piave ossau vacherin appenzeller tilsit tilsiter sbrinz idiazabal mahon cabrales tetilla roncal zamorano torta serra azeitao evora gjetost brunost geitost nokkelost danbo esrom samso maribo leipajuusto juustoleipa leyden leiden maasdam leerdammer passendale chimay herve caerphilly cornish yarg caboc crowdie dunlop cashel durrus gubbeen stichelton livarot langres chaource coulommiers valencay selles crottin chabichou banon rocamadour bleu fourme salers laguiole maroilles brillat saintnectaire kashkaval sirene kefalotyri kasseri graviera mizithra manouri anthotyro ladotyri kaymak labneh nabulsi akkawi ackawi jibneh shanklish chhena khoa chechil sulguni oscypek bryndza liptauer olomoucke korbacik telemea paski urda ement humboldt teleme coalho minas requeijao panela asadero canestrato ragusano pannerone caciotta caprino graukase harzer cambozola saga dorblu bergkase tyn kars tulum lor ezine beyaz',
     },
     {
       id: 'typeface',
       prompt: 'A typeface',
       perfectForge: 'doves',
       note: 'After a bitter feud, one of its owners threw all the metal type into the Thames. Divers found some of it a century later.',
-      niche: 'akzidenz gill johnston bembo sabon minion jenson janson fournier perpetua joanna plantin ehrhardt walbaum fleischmann granjon bell bulmer scotch clarendon egyptienne memphis serifa lubalin archer chaparral caecilia museo sentinel melior hermes zapfino mistral vivaldi peignot broadway bauhaus cooper windsor souvenir korinna benguiat goudy cheltenham bookman centaur arrighi poetica trajan lithos charlemagne albertus eurostile microgramma bank agency interstate highway clearview din dinot dax meta officina scala quadraat thesis fedra dolly whitney knockout mercury hoefler requiem tungsten verlag ideal forza ringside myriad folio neuzeit kabel erbar metro nobel spartan tempo vogue avantgarde antiqua unica grotesk monotype theinhardt aktiv akkurat circular graphik apercu brown founders calibre maison lyon tiempos domaine canela druk publico guardian stag dala austin chronicle miller matrix mrseaves filosofia tribute triplex variex oakland emperor emigre citizen fraktur textura schwabacher rotunda blackletter wilhelm klingspor bastard chalet blender bree brandon proxima nexa sofia effra korolev freight ronnia adelle athelas skolar tisa milo unit karmina abril arvo bitter cabin cardo crimson cormorant dosis exo karla lora manrope mukta mulish noto pacifico quicksand rubik sora spectral syne titillium vollkorn yantramanav barlow archivo newsreader literata fraunces bungee anton teko righteous alegreya amaranth amatic asap bangers caveat cinzel comfortaa cousine cuprum faustina figtree geologica heebo hind jost kalam khand kreon lexend lustria marcellus mada martel overpass oxygen philosopher prata prompt questrial rokkitt rosario sacramento sanchez satisfy signika sniglet tangerine tinos varela viga yellowtail inconsolata hack iosevka monaspace fixedsys terminus operator dank input pragmata andale bitstream dejavu liberation droid charter syntax stone trinite lexicon swift gulliver renner twombly amelia data moore ocra westminster countdown antique stop sinaloa frankfurter bottleneck cooperblack davida candice arnold hobo parisian anna rosewood juniper ponderosa mesquite zebrawood blackoak cottonwood ironwood tekton graphite nueva sanvito caflisch pepita reporter choc banco kaufmann brush bickham edwardian snell shelley palace kuenstler balmoral linoscript ondine codex omnia',
-      uncommon: 'futura baskerville bodoni didot palatino century rockwell gotham trebuchet consolas lato montserrat inter ubuntu merriweather raleway oswald poppins caslon franklin optima avenir frutiger univers copperplate lucida monaco menlo candara constantia corbel segoe webdings geneva chicago lobster playfair nunito dingbats aptos',
-      common: 'arial helvetica times comicsans calibri courier verdana georgia impact cambria papyrus wingdings garamond roboto tahoma',
+      answers: 'arial helvetica times comicsans calibri courier verdana georgia impact cambria papyrus wingdings garamond roboto tahoma futura baskerville bodoni didot palatino century rockwell gotham trebuchet consolas lato montserrat inter ubuntu merriweather raleway oswald poppins caslon franklin optima avenir frutiger univers copperplate lucida monaco menlo candara constantia corbel segoe webdings geneva chicago lobster playfair nunito dingbats aptos akzidenz gill johnston bembo sabon minion jenson janson fournier perpetua joanna plantin ehrhardt walbaum fleischmann granjon bell bulmer scotch clarendon egyptienne memphis serifa lubalin archer chaparral caecilia museo sentinel melior hermes zapfino mistral vivaldi peignot broadway bauhaus cooper windsor souvenir korinna benguiat goudy cheltenham bookman centaur arrighi poetica trajan lithos charlemagne albertus eurostile microgramma bank agency interstate highway clearview din dinot dax meta officina scala quadraat thesis fedra dolly whitney knockout mercury hoefler requiem tungsten verlag ideal forza ringside myriad folio neuzeit kabel erbar metro nobel spartan tempo vogue avantgarde antiqua unica grotesk monotype theinhardt aktiv akkurat circular graphik apercu brown founders calibre maison lyon tiempos domaine canela druk publico guardian stag dala austin chronicle miller matrix mrseaves filosofia tribute triplex variex oakland emperor emigre citizen fraktur textura schwabacher rotunda blackletter wilhelm klingspor bastard chalet blender bree brandon proxima nexa sofia effra korolev freight ronnia adelle athelas skolar tisa milo unit karmina abril arvo bitter cabin cardo crimson cormorant dosis exo karla lora manrope mukta mulish noto pacifico quicksand rubik sora spectral syne titillium vollkorn yantramanav barlow archivo newsreader literata fraunces bungee anton teko righteous alegreya amaranth amatic asap bangers caveat cinzel comfortaa cousine cuprum faustina figtree geologica heebo hind jost kalam khand kreon lexend lustria marcellus mada martel overpass oxygen philosopher prata prompt questrial rokkitt rosario sacramento sanchez satisfy signika sniglet tangerine tinos varela viga yellowtail inconsolata hack iosevka monaspace fixedsys terminus operator dank input pragmata andale bitstream dejavu liberation droid charter syntax stone trinite lexicon swift gulliver renner twombly amelia data moore ocra westminster countdown antique stop sinaloa frankfurter bottleneck cooperblack davida candice arnold hobo parisian anna rosewood juniper ponderosa mesquite zebrawood blackoak cottonwood ironwood tekton graphite nueva sanvito caflisch pepita reporter choc banco kaufmann brush bickham edwardian snell shelley palace kuenstler balmoral linoscript ondine codex omnia',
     },
     {
       id: 'river',
       prompt: 'A river',
       perfectForge: 'roe',
       note: 'A Montana stream just 201 feet long, once listed by Guinness as the world’s shortest river.',
-      niche: 'aare aisne allier adige adda aube aude ardeche dordogne garonne lot tarn gironde charente vienne cher indre creuse saone doubs isere durance var oise marne somme meuse maas scheldt sambre lys yser ijssel waal main neckar inn isar lech iller enns drava drau sava mur tisza mures olt prut siret dniester dniestr bug narew san warta neisse spree havel saale weser ems aller leine fulda werra ruhr lahn nahe saar ahr sieg lippe vltava morava vah hron raba vardar struma maritsa evros nestos neretva drina una bosna vrbas kupa krka soca isonzo piave brenta reno tanaro ticino oglio mincio volturno simeto guadiana guadalquivir jucar segura turia mino minho sil tormes duero tajo mondego vouga sado tamar exe dart taw torridge tone parrett wye usk taff towy teifi dee dyfi conwy clwyd ribble lune eden derwent esk annan nith ayr forth earn spey ness findhorn deveron tees wear swale ure nidd wharfe aire calder ouse humber hull witham welland nene cam lark waveney yare bure orwell stour colne lea lee cherwell kennet mole wey medway arun adur itchen test frome piddle axe brue lagan bann foyle erne moy corrib slaney barrow nore suir blackwater bandon glomma gota dal ume lule torne kemi oulu kymi neva narva daugava gauja nemunas neman pregolya svir volkhov dvina onega mezen pechora kama oka vyatka belaya samara kuban terek kura aras araks rioni inguri irtysh ishim tobol tom chulym yenisei angara khatanga olenek yana indigirka kolyma anadyr aldan vilyuy vitim shilka argun ussuri songhua sungari liao hai wei fen han huai min jialing yalong gan xiang yuan li xi mun chi ping wang yom chao salween chindwin sittang meghna padma teesta tista gandak kosi ghaghara son chambal betwa ken narmada tapti tapi mahanadi godavari krishna kaveri cauvery tungabhadra bhima periyar sutlej beas ravi chenab jhelum kabul swat helmand arghandab hari murghab amu syr zarafshan vakhsh panj ili chu tarim khotan karun karkheh diyala zab khabur orontes litani yarmouk yarkon kizilirmak sakarya seyhan ceyhan menderes atbara sobat omo awash tana jubba shebelle ruvuma rovuma rufiji ruaha pangani mara kagera semliki luangwa kafue shire save sabi pungwe buzi molopo vaal tugela umgeni olifants cunene kunene okavango cubango cuando chobe kwanza cuanza kasai kwango kwilu sankuru lualaba lomami ubangi uele sangha ogooue sanaga benue kaduna sokoto bani comoe bandama sassandra cavally moa ogun draa ziz moulouya sebou chelif medjerda kaladan rajang kapuas mahakam barito musi solo citarum cagayan pasig agusan sepik fly ramu markham murrumbidgee lachlan snowy yarra goulburn huon swan ord fitzroy burdekin brisbane hunter hawkesbury clarence diamantina waikato clutha whanganui waitaki rangitata rakaia buller grey shinano ishikari kiso mogami tenryu sumida kamo naktong taedong yalu tumen imjin kennebec penobscot androscoggin merrimack housatonic mohawk genesee allegheny monongahela juniata lehigh schuylkill rappahannock shenandoah rapidan james york roanoke neuse santee edisto altamaha suwannee chattahoochee flint apalachicola alabama tombigbee yazoo pascagoula wabash illinois wisconsin minnesota iowa cedar skunk kaskaskia cumberland kentucky green licking scioto miami muskingum maumee cuyahoga huron raisin rouge osage gasconade kansas republican niobrara cheyenne milk marias yellowstone bighorn powder tongue madison jefferson gallatin gunnison yampa dolores gila salt verde pecos trinity sabine neches nueces guadalupe washita canadian cimarron verdigris neosho owyhee salmon clearwater boise payette malheur deschutes willamette rogue umpqua klamath eel russian feather yuba american merced tuolumne kern truckee carson walker sevier provo weber kobuk noatak tanana koyukuk kuskokwim copper susitna stikine skeena nass peace athabasca slave liard saskatchewan assiniboine nelson churchill albany ottawa saguenay richelieu miramichi restigouche moisie manicouagan grijalva usumacinta papaloapan balsas lerma yaqui mayo fuerte conchos coco chagres motagua magdalena cauca atrato meta guaviare caqueta putumayo napo ucayali maranon huallaga madeira mamore beni purus jurua japura negro branco tapajos xingu araguaia tocantins parnaiba doce tiete iguazu iguacu uruguay paraguay pilcomayo bermejo salado chubut biobio maipo mapocho essequibo demerara berbice courantyne suriname maroni caroni caura apure lethe acheron cocytus phlegethon alph',
-      uncommon: 'mekong zambezi indus yellow yukon columbia orinoco loire rhone tiber arno po elbe oder vistula dnieper don ural ob lena amur limpopo orange murray darling brahmaputra irrawaddy tagus douro ebro tay severn mersey tyne trent avon clyde shannon liffey boyne snake platte arkansas tennessee savannah susquehanna connecticut sacramento humboldt brazos mackenzie fraser parana volta senegal gambia moselle rubicon charles niagara tweed styx kwai yamuna pearl red',
-      common: 'nile amazon mississippi thames danube ganges yangtze congo rhine seine missouri colorado hudson jordan tigris euphrates niger volga ohio potomac delaware',
+      answers: 'nile amazon mississippi thames danube ganges yangtze congo rhine seine missouri colorado hudson jordan tigris euphrates niger volga ohio potomac delaware mekong zambezi indus yellow yukon columbia orinoco loire rhone tiber arno po elbe oder vistula dnieper don ural ob lena amur limpopo orange murray darling brahmaputra irrawaddy tagus douro ebro tay severn mersey tyne trent avon clyde shannon liffey boyne snake platte arkansas tennessee savannah susquehanna connecticut sacramento humboldt brazos mackenzie fraser parana volta senegal gambia moselle rubicon charles niagara tweed styx kwai yamuna pearl red aare aisne allier adige adda aube aude ardeche dordogne garonne lot tarn gironde charente vienne cher indre creuse saone doubs isere durance var oise marne somme meuse maas scheldt sambre lys yser ijssel waal main neckar inn isar lech iller enns drava drau sava mur tisza mures olt prut siret dniester dniestr bug narew san warta neisse spree havel saale weser ems aller leine fulda werra ruhr lahn nahe saar ahr sieg lippe vltava morava vah hron raba vardar struma maritsa evros nestos neretva drina una bosna vrbas kupa krka soca isonzo piave brenta reno tanaro ticino oglio mincio volturno simeto guadiana guadalquivir jucar segura turia mino minho sil tormes duero tajo mondego vouga sado tamar exe dart taw torridge tone parrett wye usk taff towy teifi dee dyfi conwy clwyd ribble lune eden derwent esk annan nith ayr forth earn spey ness findhorn deveron tees wear swale ure nidd wharfe aire calder ouse humber hull witham welland nene cam lark waveney yare bure orwell stour colne lea lee cherwell kennet mole wey medway arun adur itchen test frome piddle axe brue lagan bann foyle erne moy corrib slaney barrow nore suir blackwater bandon glomma gota dal ume lule torne kemi oulu kymi neva narva daugava gauja nemunas neman pregolya svir volkhov dvina onega mezen pechora kama oka vyatka belaya samara kuban terek kura aras araks rioni inguri irtysh ishim tobol tom chulym yenisei angara khatanga olenek yana indigirka kolyma anadyr aldan vilyuy vitim shilka argun ussuri songhua sungari liao hai wei fen han huai min jialing yalong gan xiang yuan li xi mun chi ping wang yom chao salween chindwin sittang meghna padma teesta tista gandak kosi ghaghara son chambal betwa ken narmada tapti tapi mahanadi godavari krishna kaveri cauvery tungabhadra bhima periyar sutlej beas ravi chenab jhelum kabul swat helmand arghandab hari murghab amu syr zarafshan vakhsh panj ili chu tarim khotan karun karkheh diyala zab khabur orontes litani yarmouk yarkon kizilirmak sakarya seyhan ceyhan menderes atbara sobat omo awash tana jubba shebelle ruvuma rovuma rufiji ruaha pangani mara kagera semliki luangwa kafue shire save sabi pungwe buzi molopo vaal tugela umgeni olifants cunene kunene okavango cubango cuando chobe kwanza cuanza kasai kwango kwilu sankuru lualaba lomami ubangi uele sangha ogooue sanaga benue kaduna sokoto bani comoe bandama sassandra cavally moa ogun draa ziz moulouya sebou chelif medjerda kaladan rajang kapuas mahakam barito musi solo citarum cagayan pasig agusan sepik fly ramu markham murrumbidgee lachlan snowy yarra goulburn huon swan ord fitzroy burdekin brisbane hunter hawkesbury clarence diamantina waikato clutha whanganui waitaki rangitata rakaia buller grey shinano ishikari kiso mogami tenryu sumida kamo naktong taedong yalu tumen imjin kennebec penobscot androscoggin merrimack housatonic mohawk genesee allegheny monongahela juniata lehigh schuylkill rappahannock shenandoah rapidan james york roanoke neuse santee edisto altamaha suwannee chattahoochee flint apalachicola alabama tombigbee yazoo pascagoula wabash illinois wisconsin minnesota iowa cedar skunk kaskaskia cumberland kentucky green licking scioto miami muskingum maumee cuyahoga huron raisin rouge osage gasconade kansas republican niobrara cheyenne milk marias yellowstone bighorn powder tongue madison jefferson gallatin gunnison yampa dolores gila salt verde pecos trinity sabine neches nueces guadalupe washita canadian cimarron verdigris neosho owyhee salmon clearwater boise payette malheur deschutes willamette rogue umpqua klamath eel russian feather yuba american merced tuolumne kern truckee carson walker sevier provo weber kobuk noatak tanana koyukuk kuskokwim copper susitna stikine skeena nass peace athabasca slave liard saskatchewan assiniboine nelson churchill albany ottawa saguenay richelieu miramichi restigouche moisie manicouagan grijalva usumacinta papaloapan balsas lerma yaqui mayo fuerte conchos coco chagres motagua magdalena cauca atrato meta guaviare caqueta putumayo napo ucayali maranon huallaga madeira mamore beni purus jurua japura negro branco tapajos xingu araguaia tocantins parnaiba doce tiete iguazu iguacu uruguay paraguay pilcomayo bermejo salado chubut biobio maipo mapocho essequibo demerara berbice courantyne suriname maroni caroni caura apure lethe acheron cocytus phlegethon alph',
     },
     {
       id: 'creature',
       prompt: 'A creature from myth or folklore',
       perfectForge: 'catoblepas',
       note: 'Pliny’s Ethiopian beast, whose head hung so low that few met its deadly gaze.',
-      niche: 'hippogriff hippocampus amphisbaena ouroboros lamia empusa scylla charybdis typhon echidna ladon python argus nereid oread hamadryad maenad centaurus ophiotaurus erinyes telchine cercopes jormungandr fenrir sleipnir nidhogg ratatosk draugr huldra nisse tomte nokk nix nixie neck fossegrim lindworm kobold erlking alp mare lorelei tatzelwurm wolpertinger krampus basajaun lamassu shedu anzu humbaba mushussu pazuzu lilith ziz simurgh huma peri div ifrit efreet marid shaitan nasnas bahamut buraq karkadann ghul ammit bennu apep griffon uraeus naga nagini garuda rakshasa asura yaksha yakshini apsara gandharva makara vetala pishacha preta kinnara kinnari yali navagunjara airavata sharabha qilin kirin fenghuang pixiu taotie jiangshi nian xiezhi longma huli bixie tengu kappa oni yokai tanuki nekomata bakeneko baku tsukumogami rokurokubi jorogumo gashadokuro kamaitachi umibozu ningyo nurikabe nue inugami dokkaebi gumiho haetae bulgasari aswang manananggal tikbalang kapre tiyanak bakunawa penanggalan pontianak langsuir toyol leyak barong krasue bunyip yowie yara dropbear taniwha patupaiarehe menehune mokoi quetzalcoatl ahuizotl cipactli nagual nahual alebrije cadejo duende alicanto camahueto curupira saci boitata mapinguari iara boto encantado pishtaco anansi tokoloshe impundulu grootslang ninki popobawa adze obayifo sasabonsam abiku inkanyamba mamlambo eloko kishi rusalka domovoi leshy kikimora vodyanoy baba firebird zmey zmei alkonost sirin gamayun strigoi striga strzyga moroi pricolici upir bies psoglav vila samodiva likho bannik polevik poludnitsa bauk aitvaras dullahan pooka puca phooka cluricaun merrow clurichaun fomorian abhartach changeling redcap nuckelavee cailleach spriggan knocker bucca piskie bugbear barghest grindylow afanc bwca pwca wight eoten grendel fetch bogle bogey bogeyman boggle asrai wulver finfolk trow drake salamander sylph undine homunculus dhampir revenant melusine tarrasque gargouille lutin vouivre bonnacon parandrus yale leucrota crocotta monoceros caladrius barometz vegetable skvader hodag squonk mothman wampus pukwudgie skinwalker uktena piasa ogopogo champ mishipeshu amarok qalupalik ijiraq tupilaq akhlut sedna adlet yeren almas orang nandi kongamato olgoi',
-      uncommon: 'hydra kraken chimera siren gorgon harpy cerberus basilisk cockatrice satyr faun nymph gargoyle golem banshee pixie sprite imp brownie sasquatch chupacabra wendigo titan leviathan behemoth merman gryphon ghoul djinn jinn wyvern manticore roc selkie kelpie kitsune thunderbird jackalope nessie incubus succubus poltergeist fury dryad naiad valkyrie boggart hobgoblin wraith',
-      common: 'dragon unicorn mermaid fairy giant troll goblin elf dwarf ogre vampire werewolf ghost zombie witch phoenix griffin centaur cyclops minotaur pegasus bigfoot yeti demon angel sphinx medusa leprechaun genie gnome wizard',
+      answers: 'dragon unicorn mermaid fairy giant troll goblin elf dwarf ogre vampire werewolf ghost zombie witch phoenix griffin centaur cyclops minotaur pegasus bigfoot yeti demon angel sphinx medusa leprechaun genie gnome wizard hydra kraken chimera siren gorgon harpy cerberus basilisk cockatrice satyr faun nymph gargoyle golem banshee pixie sprite imp brownie sasquatch chupacabra wendigo titan leviathan behemoth merman gryphon ghoul djinn jinn wyvern manticore roc selkie kelpie kitsune thunderbird jackalope nessie incubus succubus poltergeist fury dryad naiad valkyrie boggart hobgoblin wraith hippogriff hippocampus amphisbaena ouroboros lamia empusa scylla charybdis typhon echidna ladon python argus nereid oread hamadryad maenad centaurus ophiotaurus erinyes telchine cercopes jormungandr fenrir sleipnir nidhogg ratatosk draugr huldra nisse tomte nokk nix nixie neck fossegrim lindworm kobold erlking alp mare lorelei tatzelwurm wolpertinger krampus basajaun lamassu shedu anzu humbaba mushussu pazuzu lilith ziz simurgh huma peri div ifrit efreet marid shaitan nasnas bahamut buraq karkadann ghul ammit bennu apep griffon uraeus naga nagini garuda rakshasa asura yaksha yakshini apsara gandharva makara vetala pishacha preta kinnara kinnari yali navagunjara airavata sharabha qilin kirin fenghuang pixiu taotie jiangshi nian xiezhi longma huli bixie tengu kappa oni yokai tanuki nekomata bakeneko baku tsukumogami rokurokubi jorogumo gashadokuro kamaitachi umibozu ningyo nurikabe nue inugami dokkaebi gumiho haetae bulgasari aswang manananggal tikbalang kapre tiyanak bakunawa penanggalan pontianak langsuir toyol leyak barong krasue bunyip yowie yara dropbear taniwha patupaiarehe menehune mokoi quetzalcoatl ahuizotl cipactli nagual nahual alebrije cadejo duende alicanto camahueto curupira saci boitata mapinguari iara boto encantado pishtaco anansi tokoloshe impundulu grootslang ninki popobawa adze obayifo sasabonsam abiku inkanyamba mamlambo eloko kishi rusalka domovoi leshy kikimora vodyanoy baba firebird zmey zmei alkonost sirin gamayun strigoi striga strzyga moroi pricolici upir bies psoglav vila samodiva likho bannik polevik poludnitsa bauk aitvaras dullahan pooka puca phooka cluricaun merrow clurichaun fomorian abhartach changeling redcap nuckelavee cailleach spriggan knocker bucca piskie bugbear barghest grindylow afanc bwca pwca wight eoten grendel fetch bogle bogey bogeyman boggle asrai wulver finfolk trow drake salamander sylph undine homunculus dhampir revenant melusine tarrasque gargouille lutin vouivre bonnacon parandrus yale leucrota crocotta monoceros caladrius barometz vegetable skvader hodag squonk mothman wampus pukwudgie skinwalker uktena piasa ogopogo champ mishipeshu amarok qalupalik ijiraq tupilaq akhlut sedna adlet yeren almas orang nandi kongamato olgoi',
     },
   ],
   // Set 4
@@ -344,45 +350,35 @@ const SETS = [
       prompt: 'A chemical element',
       perfectForge: 'oganesson',
       note: 'Element 118, the heaviest known. Only a handful of atoms have ever been made.',
-      niche: 'scandium vanadium gallium germanium rubidium strontium yttrium zirconium niobium molybdenum technetium ruthenium rhodium indium tellurium lanthanum cerium praseodymium neodymium promethium samarium europium gadolinium terbium dysprosium holmium erbium thulium ytterbium lutetium hafnium tantalum rhenium osmium thallium polonium astatine francium actinium thorium protactinium neptunium americium curium berkelium californium einsteinium fermium mendelevium nobelium lawrencium rutherfordium dubnium seaborgium bohrium hassium meitnerium darmstadtium roentgenium copernicium nihonium flerovium moscovium livermorium tennessine',
-      uncommon: 'lithium beryllium boron fluorine magnesium silicon phosphorus argon titanium chromium manganese cobalt arsenic selenium bromine krypton platinum tungsten radium radon xenon plutonium bismuth cadmium barium cesium caesium antimony palladium iridium',
-      common: 'hydrogen helium oxygen nitrogen carbon iron gold silver copper tin lead zinc aluminum aluminium calcium sodium potassium chlorine iodine neon sulfur sulphur nickel mercury uranium',
+      answers: 'hydrogen helium oxygen nitrogen carbon iron gold silver copper tin lead zinc aluminum aluminium calcium sodium potassium chlorine iodine neon sulfur sulphur nickel mercury uranium lithium beryllium boron fluorine magnesium silicon phosphorus argon titanium chromium manganese cobalt arsenic selenium bromine krypton platinum tungsten radium radon xenon plutonium bismuth cadmium barium cesium caesium antimony palladium iridium scandium vanadium gallium germanium rubidium strontium yttrium zirconium niobium molybdenum technetium ruthenium rhodium indium tellurium lanthanum cerium praseodymium neodymium promethium samarium europium gadolinium terbium dysprosium holmium erbium thulium ytterbium lutetium hafnium tantalum rhenium osmium thallium polonium astatine francium actinium thorium protactinium neptunium americium curium berkelium californium einsteinium fermium mendelevium nobelium lawrencium rutherfordium dubnium seaborgium bohrium hassium meitnerium darmstadtium roentgenium copernicium nihonium flerovium moscovium livermorium tennessine',
     },
     {
       id: 'instrument',
       prompt: 'A musical instrument',
       perfectForge: 'nyckelharpa',
       note: 'Sweden’s keyed fiddle: bowed like a violin, but stopped by rows of wooden keys.',
-      niche: 'sousaphone sarrusophone ophicleide serpent sackbut cornett zink crumhorn krummhorn shawm rauschpfeife racket rackett dulcian curtal chalumeau gemshorn hurdygurdy viol gamba violone baryton arpeggione rebec crwth vielle psaltery cittern gittern bandora orpharion theorbo chitarrone archlute mandora mandola mandocello vihuela bandurria laud cuatro tres tiple requinto charango guitarron cavaquinho balalaika domra bandura kobza gusli kantele kannel kokle cimbalom hammered santur santoor qanun kanun oud saz baglama cura tanbur tambur setar dutar tar kamancheh rebab rabab rubab sarod sarangi esraj dilruba veena vina tanpura tambura ektara dotara tumbi swarmandal shehnai bansuri pungi been murali nadaswaram mridangam pakhavaj dhol dholak ghatam kanjira khol damaru morsing harmonium jaltarang erhu gaohu zhonghu pipa ruan yueqin sanxian guzheng guqin konghou yangqin dizi xiao suona sheng hulusi bawu xun guan muyu bianzhong koto shamisen biwa shakuhachi sho hichiriki ryuteki taiko tsuzumi kokyu gayageum geomungo haegeum ajaeng daegeum piri janggu buk khene khaen ranat pi saw angklung gamelan gender bonang saron kendang suling rebana sape kulintang kubing kora ngoni balafon mbira kalimba likembe sansa akonting kundi adungu krar begena masenqo masinko inanga valiha zeze gonje goje dundun bata ashiko udu shekere agogo gankogui axatse caxixi berimbau pandeiro cuica surdo tamborim repinique timbales claves guiro guira cabasa vibraslap cajon bombo quena siku zampona antara tarka pututu trutruca erke bandoneon melodeon melodica musette gaita uilleann bodhran bones tinwhistle fife flageolet tabor pibgorn pibcorn hornpipe launeddas zampogna tsampouna gaida duduk zurna mey ney nay kaval fujara koncovka tarogato taragot fluier nai tilinca cimpoi alphorn lur carnyx cornu buccina aulos tibia syrinx kithara cithara barbiton sambuca sistrum crotales crotalum shofar nevel kinnor hydraulis portative regal clavichord virginal virginals spinet clavinet mellotron ondes ondioline trautonium telharmonium stylophone waterphone hang handpan daxophone glassharmonica armonica cristal calliope carillon flexatone ratchet rainstick bullroarer thunderstick slitdrum jawharp autoharp dobro lapsteel stroh euphone heckelphone octobass contrabassoon contraforte tromboon kaossilator otamatone omnichord optigan claviola clavioline pianola pyrophone aeolsklavier tonette psalterion morinkhuur igil doshpuluur khomus tovshuur topshur yatga jouhikko talharpa langeleik langspil moraharpa tagelharpa bukkehorn seljefloit',
-      uncommon: 'viola oboe bassoon piccolo cornet bugle mandolin fiddle accordion bagpipes bagpipe sitar lute lyre bongo bongos conga maracas castanets cymbal cymbals gong marimba glockenspiel vibraphone timpani kazoo synthesizer harpsichord didgeridoo theremin whistle ocarina cowbell snare chimes panpipes zither dulcimer celesta contrabass piccolos euphonium flugelhorn concertina djembe tabla kettledrum vuvuzela jug spoons',
-      common: 'piano guitar violin drum drums flute trumpet saxophone sax cello harp clarinet trombone tuba keyboard organ bass ukulele banjo harmonica recorder triangle tambourine xylophone horn bell bells',
+      answers: 'piano guitar violin drum drums flute trumpet saxophone sax cello harp clarinet trombone tuba keyboard organ bass ukulele banjo harmonica recorder triangle tambourine xylophone horn bell bells viola oboe bassoon piccolo cornet bugle mandolin fiddle accordion bagpipes bagpipe sitar lute lyre bongo bongos conga maracas castanets cymbal cymbals gong marimba glockenspiel vibraphone timpani kazoo synthesizer harpsichord didgeridoo theremin whistle ocarina cowbell snare chimes panpipes zither dulcimer celesta contrabass piccolos euphonium flugelhorn concertina djembe tabla kettledrum vuvuzela jug spoons sousaphone sarrusophone ophicleide serpent sackbut cornett zink crumhorn krummhorn shawm rauschpfeife racket rackett dulcian curtal chalumeau gemshorn hurdygurdy viol gamba violone baryton arpeggione rebec crwth vielle psaltery cittern gittern bandora orpharion theorbo chitarrone archlute mandora mandola mandocello vihuela bandurria laud cuatro tres tiple requinto charango guitarron cavaquinho balalaika domra bandura kobza gusli kantele kannel kokle cimbalom hammered santur santoor qanun kanun oud saz baglama cura tanbur tambur setar dutar tar kamancheh rebab rabab rubab sarod sarangi esraj dilruba veena vina tanpura tambura ektara dotara tumbi swarmandal shehnai bansuri pungi been murali nadaswaram mridangam pakhavaj dhol dholak ghatam kanjira khol damaru morsing harmonium jaltarang erhu gaohu zhonghu pipa ruan yueqin sanxian guzheng guqin konghou yangqin dizi xiao suona sheng hulusi bawu xun guan muyu bianzhong koto shamisen biwa shakuhachi sho hichiriki ryuteki taiko tsuzumi kokyu gayageum geomungo haegeum ajaeng daegeum piri janggu buk khene khaen ranat pi saw angklung gamelan gender bonang saron kendang suling rebana sape kulintang kubing kora ngoni balafon mbira kalimba likembe sansa akonting kundi adungu krar begena masenqo masinko inanga valiha zeze gonje goje dundun bata ashiko udu shekere agogo gankogui axatse caxixi berimbau pandeiro cuica surdo tamborim repinique timbales claves guiro guira cabasa vibraslap cajon bombo quena siku zampona antara tarka pututu trutruca erke bandoneon melodeon melodica musette gaita uilleann bodhran bones tinwhistle fife flageolet tabor pibgorn pibcorn hornpipe launeddas zampogna tsampouna gaida duduk zurna mey ney nay kaval fujara koncovka tarogato taragot fluier nai tilinca cimpoi alphorn lur carnyx cornu buccina aulos tibia syrinx kithara cithara barbiton sambuca sistrum crotales crotalum shofar nevel kinnor hydraulis portative regal clavichord virginal virginals spinet clavinet mellotron ondes ondioline trautonium telharmonium stylophone waterphone hang handpan daxophone glassharmonica armonica cristal calliope carillon flexatone ratchet rainstick bullroarer thunderstick slitdrum jawharp autoharp dobro lapsteel stroh euphone heckelphone octobass contrabassoon contraforte tromboon kaossilator otamatone omnichord optigan claviola clavioline pianola pyrophone aeolsklavier tonette psalterion morinkhuur igil doshpuluur khomus tovshuur topshur yatga jouhikko talharpa langeleik langspil moraharpa tagelharpa bukkehorn seljefloit',
     },
     {
       id: 'headwear',
       prompt: 'Something worn on the head',
       perfectForge: 'pileus',
       note: 'The felt cap given to freed slaves in ancient Rome, later a symbol of liberty.',
-      niche: 'biretta mitre miter zucchetto kufi keffiyeh kufiyeh ghutra shemagh igal agal taqiyah topi songkok peci kofia pakol karakul karakuli papakha ushanka kubanka chullo tuque toque tam tammy tamoshanter glengarry balmoral shako busby bearskin kepi pickelhaube stahlhelm brodie morion cabasset burgonet bascinet barbute armet sallet spangenhelm galea casque coif camail aventail wimple barbette crespine escoffion hennin chaperon liripipe attifet snood cornette bongrace mobcap caul cloche pillbox fascinator breton homburg derby deerstalker porkpie leghorn bicorne tricorne tricorn capotain cavalier sugarloaf newsboy flatcap ivy baker cheesecutter kangol bucket boonie akubra slouch campaign gaucho calabrese phrygian petasos kausia polos stephane circlet aigrette tignon gele doek dhuku kanzashi eboshi kabuto jingasa hachimaki tenugui sugegasa kasa amigasa futou guan mianguan gat jokduri jeonmo nonla salakot conical dastar pagri pagdi phenta safa dumalla puggaree pith topee havelock kalpak borik tubeteika doppa tyubeteika calpack kokoshnik klobuk skufia kamilavka kalimavkion mantilla peineta barretina boina taj hatinator juliet peruke periwig hairpiece tefillin shtreitel shtreimel spodik kolpik tichel sheitel chador niqab dupatta rumal odhni ghoonghat warbonnet roach nemes khat deshret hedjet pschent atef khepresh modius infula pallium trapper coonskin dunce jester cockscomb nightcap showercap souwester kerchief babushka platok bashlyk',
-      uncommon: 'beret fedora turban bonnet tiara bandana bowler stetson trilby tophat veil sunhat headdress headscarf durag balaclava boater wreath halo toupee bobblehat earmuffs diadem coronet fez yarmulke kippah mortarboard snapback panama hardhat cowl',
-      common: 'hat cap helmet crown hood beanie wig hijab headband sombrero mask visor hairband scarf hairnet sweatband',
+      answers: 'hat cap helmet crown hood beanie wig hijab headband sombrero mask visor hairband scarf hairnet sweatband beret fedora turban bonnet tiara bandana bowler stetson trilby tophat veil sunhat headdress headscarf durag balaclava boater wreath halo toupee bobblehat earmuffs diadem coronet fez yarmulke kippah mortarboard snapback panama hardhat cowl biretta mitre miter zucchetto kufi keffiyeh kufiyeh ghutra shemagh igal agal taqiyah topi songkok peci kofia pakol karakul karakuli papakha ushanka kubanka chullo tuque toque tam tammy tamoshanter glengarry balmoral shako busby bearskin kepi pickelhaube stahlhelm brodie morion cabasset burgonet bascinet barbute armet sallet spangenhelm galea casque coif camail aventail wimple barbette crespine escoffion hennin chaperon liripipe attifet snood cornette bongrace mobcap caul cloche pillbox fascinator breton homburg derby deerstalker porkpie leghorn bicorne tricorne tricorn capotain cavalier sugarloaf newsboy flatcap ivy baker cheesecutter kangol bucket boonie akubra slouch campaign gaucho calabrese phrygian petasos kausia polos stephane circlet aigrette tignon gele doek dhuku kanzashi eboshi kabuto jingasa hachimaki tenugui sugegasa kasa amigasa futou guan mianguan gat jokduri jeonmo nonla salakot conical dastar pagri pagdi phenta safa dumalla puggaree pith topee havelock kalpak borik tubeteika doppa tyubeteika calpack kokoshnik klobuk skufia kamilavka kalimavkion mantilla peineta barretina boina taj hatinator juliet peruke periwig hairpiece tefillin shtreitel shtreimel spodik kolpik tichel sheitel chador niqab dupatta rumal odhni ghoonghat warbonnet roach nemes khat deshret hedjet pschent atef khepresh modius infula pallium trapper coonskin dunce jester cockscomb nightcap showercap souwester kerchief babushka platok bashlyk',
     },
     {
       id: 'unit',
       prompt: 'A unit of measurement',
       perfectForge: 'smoot',
       note: 'Oliver Smoot’s height, 5 feet 7 inches. His friends used him to measure a Boston bridge in 1958.',
-      niche: 'candela lumen lux farad henry weber tesla coulomb siemens becquerel gray sievert katal curie roentgen rad rem rutherford gauss oersted maxwell gilbert dyne erg poise stokes gal galileo lambert phot stilb nit angstrom fermi barn dalton hartree rydberg bohr jansky debye torr atmosphere barye slug poundal kip therm btu quad langley clo tog mho darcy steradian gradian gon arcminute arcsecond brix baume ell cubit span palm digit rod pole perch chain link rood hide virgate oxgang carucate bovate stadion stadium parasang verst arshin sazhen vershok pood funt li chi cun mu jin liang catty tael picul koku shaku sun ken ri tsubo jo tatami bu momme go sho to wah rai ngan dunam feddan morgen arpent toise pied pouce ligne livre pipe butt tun hogshead tierce puncheon barrel firkin kilderkin pin rundlet demijohn magnum jeroboam rehoboam methuselah salmanazar balthazar nebuchadnezzar melchior peck bushel kenning strike coomb quarter wey last gill noggin dram minim drachm scruple grain pennyweight troy hundredweight cental quintal truss clove tod sack stere cord cran hoppus boardfoot em en pica point cicero didot twip pixel nibble nybble baud shannon nat hartley mickey jiffy shake svedberg sverdrup dobson scoville bel neper phon sone mel cent octave savart semitone thou mil barleycorn poppyseed line nail pace step smidgen pinch dash jigger shot pony fifth finger crore lakh gross score myriad fortnight olympiad lustrum helen warhol beard friedman mina shekel talent bath ephah omer hin cab log kor seah cable cablet shackle fingerbreadth handbreadth siriometer spat lieue mark pfund skein hank denier tex lea spindle slinch hyl kilometre centimetre millimetre are centiare decare decametre hectometre decimetre micrometer nanometre picometre femtometre attosecond femtosecond picosecond nanosecond microsecond millisecond hectopascal megapascal gigawatt megawatt megahertz gigahertz kilohertz millibar petabyte exabyte zettabyte yottabyte ronnabyte quettabyte',
-      uncommon: 'teaspoon tablespoon acre hectare fahrenheit celsius kelvin watt volt amp ampere ohm joule newton pascal hertz calorie decibel knot fathom furlong league hand stone carat karat byte bit kilobyte megabyte gigabyte terabyte lightyear parsec micron nanometer tonne horsepower decade century millennium dozen milligram milliliter radian mole bar kilowatt centigrade psi',
-      common: 'inch foot feet yard mile meter metre centimeter millimeter kilometer gram kilogram pound ounce ton liter litre gallon quart pint cup second minute hour day week month year degree',
+      answers: 'inch foot feet yard mile meter metre centimeter millimeter kilometer gram kilogram pound ounce ton liter litre gallon quart pint cup second minute hour day week month year degree teaspoon tablespoon acre hectare fahrenheit celsius kelvin watt volt amp ampere ohm joule newton pascal hertz calorie decibel knot fathom furlong league hand stone carat karat byte bit kilobyte megabyte gigabyte terabyte lightyear parsec micron nanometer tonne horsepower decade century millennium dozen milligram milliliter radian mole bar kilowatt centigrade psi candela lumen lux farad henry weber tesla coulomb siemens becquerel gray sievert katal curie roentgen rad rem rutherford gauss oersted maxwell gilbert dyne erg poise stokes gal galileo lambert phot stilb nit angstrom fermi barn dalton hartree rydberg bohr jansky debye torr atmosphere barye slug poundal kip therm btu quad langley clo tog mho darcy steradian gradian gon arcminute arcsecond brix baume ell cubit span palm digit rod pole perch chain link rood hide virgate oxgang carucate bovate stadion stadium parasang verst arshin sazhen vershok pood funt li chi cun mu jin liang catty tael picul koku shaku sun ken ri tsubo jo tatami bu momme go sho to wah rai ngan dunam feddan morgen arpent toise pied pouce ligne livre pipe butt tun hogshead tierce puncheon barrel firkin kilderkin pin rundlet demijohn magnum jeroboam rehoboam methuselah salmanazar balthazar nebuchadnezzar melchior peck bushel kenning strike coomb quarter wey last gill noggin dram minim drachm scruple grain pennyweight troy hundredweight cental quintal truss clove tod sack stere cord cran hoppus boardfoot em en pica point cicero didot twip pixel nibble nybble baud shannon nat hartley mickey jiffy shake svedberg sverdrup dobson scoville bel neper phon sone mel cent octave savart semitone thou mil barleycorn poppyseed line nail pace step smidgen pinch dash jigger shot pony fifth finger crore lakh gross score myriad fortnight olympiad lustrum helen warhol beard friedman mina shekel talent bath ephah omer hin cab log kor seah cable cablet shackle fingerbreadth handbreadth siriometer spat lieue mark pfund skein hank denier tex lea spindle slinch hyl kilometre centimetre millimetre are centiare decare decametre hectometre decimetre micrometer nanometre picometre femtometre attosecond femtosecond picosecond nanosecond microsecond millisecond hectopascal megapascal gigawatt megawatt megahertz gigahertz kilohertz millibar petabyte exabyte zettabyte yottabyte ronnabyte quettabyte',
     },
     {
       id: 'language',
       prompt: 'A language',
       perfectForge: 'rotokas',
       note: 'Spoken on Bougainville Island and written with just 12 letters, one of the smallest alphabets in use.',
-      niche: 'georgian azerbaijani kazakh uzbek turkmen kyrgyz tajik tatar bashkir chuvash uyghur tuvan sakha yakut altai khakas gagauz karaim nogai kumyk belarusian rusyn macedonian bosnian montenegrin slovene sorbian kashubian silesian moravian faroese elfdalian frisian luxembourgish limburgish flemish alemannic bavarian galician asturian aragonese occitan provencal breton cornish manx corsican sardinian sicilian neapolitan venetian lombard piedmontese ligurian friulian ladin romansh walloon picard norman mirandese ladino aromanian maltese sami karelian veps votic livonian ingrian mordvin erzya moksha mari udmurt komi khanty mansi nenets selkup chechen ingush avar lezgian lak dargwa tabasaran abkhaz adyghe kabardian svan mingrelian laz ossetian balochi dari hazaragi talysh gilaki mazandarani zazaki luri aramaic syriac assyrian amharic tigrinya tigre geez oromo afar sidamo harari hausa yoruba igbo fula fulani wolof bambara mandinka dyula akan twi ewe fon ga dagbani mossi mende temne krio kanuri tiv ibibio efik edo nupe urhobo lingala kikongo tshiluba kinyarwanda kirundi luganda kikuyu gikuyu luo dholuo kamba maasai chichewa nyanja shona ndebele sotho sesotho tswana setswana tsonga venda swati xhosa bemba tonga lozi makua umbundu kimbundu malagasy comorian nama khoekhoe xoo sandawe hadza berber kabyle tamazight tuareg nubian coptic egyptian akkadian sumerian elamite hittite luwian lydian lycian ugaritic phoenician punic urartian hurrian gujarati marathi kannada telugu malayalam odia oriya assamese sinhala sinhalese konkani sindhi kashmiri maithili bhojpuri magahi awadhi rajasthani marwari dogri saraiki tulu kodava toda gondi santali mundari ho khasi manipuri meitei bodo mizo garo naga ao sherpa newari newar dzongkha tibetan ladakhi balti pali prakrit burmese karen shan mon chin kachin rohingya khmer lao hmong mien zhuang bouyei dong sui yi naxi bai tujia nu lahu lisu akha wu xiang gan hakka hokkien teochew taiwanese min jin atayal amis paiwan bunun tao manchu xibe evenki even nanai udege buryat kalmyk oirat ainu okinawan nivkh chukchi koryak itelmen yukaghir ket burushaski nihali javanese sundanese madurese balinese sasak acehnese minangkabau batak buginese banjar iban dayak cebuano ilocano hiligaynon waray bikol kapampangan pangasinan chavacano tausug maranao ivatan chamorro palauan tetum tok bislama pijin motu enga huli fijian samoan tongan tahitian rarotongan niuean tokelauan tuvaluan rapanui marquesan marshallese kiribati gilbertese nauruan chuukese pohnpeian kosraean yapese warlpiri pitjantjatjara arrernte yolngu tiwi dyirbal wiradjuri noongar kaurna guugu kriol cherokee cree ojibwe ojibwa inuktitut inupiaq yupik greenlandic kalaallisut aleut tlingit haida lakota dakota sioux crow choctaw chickasaw creek muscogee seminole mohawk oneida seneca onondaga cayuga tuscarora huron wyandot blackfoot arapaho cheyenne micmac mikmaq lenape shawnee potawatomi kickapoo menominee apache hopi zuni tewa keres pima comanche shoshone ute paiute kiowa osage omaha ponca pawnee caddo salish squamish nootka makah kwakwala nisga gitxsan chinook yurok karuk hupa pomo miwok yokuts washo klamath nahuatl maya mayan yucatec kiche mam tzotzil tzeltal chol huastec mixtec zapotec otomi purepecha totonac mixe zoque huichol cora yaqui tarahumara raramuri seri garifuna miskito bribri kuna quechua aymara guarani mapudungun tupi warao wayuu shuar ashaninka piraha ticuna yanomami tukano kayapo bororo selknam yaghan yahgan papiamento papiamentu creole sranan saramaccan gullah patois patwa michif volapuk ido interlingua lojban toki quenya sindarin dothraki navi elvish occidental novial solresol silbo etruscan gothic avestan tocharian sogdian khotanese scythian gaulish pictish norse mycenaean minoan frankish romani shelta cant',
-      uncommon: 'mandarin cantonese swedish norwegian danish finnish icelandic hungarian czech romanian ukrainian bulgarian serbian croatian vietnamese thai indonesian malay tagalog filipino bengali punjabi urdu tamil farsi persian swahili irish gaelic welsh scots yiddish esperanto klingon navajo hawaiian zulu afrikaans albanian sanskrit catalan basque mongolian nepali slovak slovenian lithuanian latvian estonian somali armenian kurdish pashto maori',
-      common: 'english spanish french german italian chinese japanese korean russian arabic portuguese hindi greek latin dutch hebrew polish turkish',
+      answers: 'english spanish french german italian chinese japanese korean russian arabic portuguese hindi greek latin dutch hebrew polish turkish mandarin cantonese swedish norwegian danish finnish icelandic hungarian czech romanian ukrainian bulgarian serbian croatian vietnamese thai indonesian malay tagalog filipino bengali punjabi urdu tamil farsi persian swahili irish gaelic welsh scots yiddish esperanto klingon navajo hawaiian zulu afrikaans albanian sanskrit catalan basque mongolian nepali slovak slovenian lithuanian latvian estonian somali armenian kurdish pashto maori georgian azerbaijani kazakh uzbek turkmen kyrgyz tajik tatar bashkir chuvash uyghur tuvan sakha yakut altai khakas gagauz karaim nogai kumyk belarusian rusyn macedonian bosnian montenegrin slovene sorbian kashubian silesian moravian faroese elfdalian frisian luxembourgish limburgish flemish alemannic bavarian galician asturian aragonese occitan provencal breton cornish manx corsican sardinian sicilian neapolitan venetian lombard piedmontese ligurian friulian ladin romansh walloon picard norman mirandese ladino aromanian maltese sami karelian veps votic livonian ingrian mordvin erzya moksha mari udmurt komi khanty mansi nenets selkup chechen ingush avar lezgian lak dargwa tabasaran abkhaz adyghe kabardian svan mingrelian laz ossetian balochi dari hazaragi talysh gilaki mazandarani zazaki luri aramaic syriac assyrian amharic tigrinya tigre geez oromo afar sidamo harari hausa yoruba igbo fula fulani wolof bambara mandinka dyula akan twi ewe fon ga dagbani mossi mende temne krio kanuri tiv ibibio efik edo nupe urhobo lingala kikongo tshiluba kinyarwanda kirundi luganda kikuyu gikuyu luo dholuo kamba maasai chichewa nyanja shona ndebele sotho sesotho tswana setswana tsonga venda swati xhosa bemba tonga lozi makua umbundu kimbundu malagasy comorian nama khoekhoe xoo sandawe hadza berber kabyle tamazight tuareg nubian coptic egyptian akkadian sumerian elamite hittite luwian lydian lycian ugaritic phoenician punic urartian hurrian gujarati marathi kannada telugu malayalam odia oriya assamese sinhala sinhalese konkani sindhi kashmiri maithili bhojpuri magahi awadhi rajasthani marwari dogri saraiki tulu kodava toda gondi santali mundari ho khasi manipuri meitei bodo mizo garo naga ao sherpa newari newar dzongkha tibetan ladakhi balti pali prakrit burmese karen shan mon chin kachin rohingya khmer lao hmong mien zhuang bouyei dong sui yi naxi bai tujia nu lahu lisu akha wu xiang gan hakka hokkien teochew taiwanese min jin atayal amis paiwan bunun tao manchu xibe evenki even nanai udege buryat kalmyk oirat ainu okinawan nivkh chukchi koryak itelmen yukaghir ket burushaski nihali javanese sundanese madurese balinese sasak acehnese minangkabau batak buginese banjar iban dayak cebuano ilocano hiligaynon waray bikol kapampangan pangasinan chavacano tausug maranao ivatan chamorro palauan tetum tok bislama pijin motu enga huli fijian samoan tongan tahitian rarotongan niuean tokelauan tuvaluan rapanui marquesan marshallese kiribati gilbertese nauruan chuukese pohnpeian kosraean yapese warlpiri pitjantjatjara arrernte yolngu tiwi dyirbal wiradjuri noongar kaurna guugu kriol cherokee cree ojibwe ojibwa inuktitut inupiaq yupik greenlandic kalaallisut aleut tlingit haida lakota dakota sioux crow choctaw chickasaw creek muscogee seminole mohawk oneida seneca onondaga cayuga tuscarora huron wyandot blackfoot arapaho cheyenne micmac mikmaq lenape shawnee potawatomi kickapoo menominee apache hopi zuni tewa keres pima comanche shoshone ute paiute kiowa osage omaha ponca pawnee caddo salish squamish nootka makah kwakwala nisga gitxsan chinook yurok karuk hupa pomo miwok yokuts washo klamath nahuatl maya mayan yucatec kiche mam tzotzil tzeltal chol huastec mixtec zapotec otomi purepecha totonac mixe zoque huichol cora yaqui tarahumara raramuri seri garifuna miskito bribri kuna quechua aymara guarani mapudungun tupi warao wayuu shuar ashaninka piraha ticuna yanomami tukano kayapo bororo selknam yaghan yahgan papiamento papiamentu creole sranan saramaccan gullah patois patwa michif volapuk ido interlingua lojban toki quenya sindarin dothraki navi elvish occidental novial solresol silbo etruscan gothic avestan tocharian sogdian khotanese scythian gaulish pictish norse mycenaean minoan frankish romani shelta cant',
     },
   ],
   // Set 5
@@ -392,45 +388,35 @@ const SETS = [
       prompt: 'A star or constellation',
       perfectForge: 'zubeneschamali',
       note: 'Beta Librae. The Arabic name means “northern claw”, from when Libra was part of the Scorpion.',
-      niche: 'achernar capella hadar mimosa acrux gacrux shaula adhara alnilam alnitak mintaka saiph alioth alkaid dubhe merak phecda phad megrez alcor thuban eltanin rastaban kochab pherkad alderamin errai schedar caph ruchbah segin mirach almach alpheratz markab scheat algenib enif mirfak atik hamal sheratan mesarthim elnath alcyone electra maia merope taygeta pleione atlas celaeno sterope asterope alhena mebsuta tejat wasat propus acubens tarf algieba denebola zosma chertan rasalas porrima vindemiatrix zavijava zaniah syrma zubenelgenubi zubenelgenubis dschubba graffias acrab sargas lesath jabbah kaus nunki ascella alnasl rukbat arkab sadalmelik sadalsuud skat sadachbia albali algedi dabih nashira alrescha mira menkar diphda ankaa alphard alkes gienah algorab kraz minkar sheliak sulafat albireo sadr aljanah tarazed alshain okab sualocin rotanev rasalgethi kornephoros rasalhague cebalrai sabik yed izar muphrid nekkar seginus alphecca gemma unukalhai menkalinan hassaleh mirzam wezen aludra furud arneb nihal phact wazn cursa zaurak rana acamar naos suhail avior aspidiske miaplacidus markeb alsephina regor peacock alnair atria menkent rigil toliman merga tania alula talitha muscida castula chara cor antlia apus ara caelum camelopardalis canes canis carina cetus chamaeleon circinus columba coma corona crater dorado equuleus eridanus fornax grus horologium hydrus indus lacerta lepus lynx mensa microscopium monoceros musca norma octans pavo pictor puppis pyxis reticulum sagitta sculptor scutum serpens sextans telescopium triangulum tucana ursa vela volans vulpecula argo titawin ran veritate copernicus',
-      uncommon: 'cassiopeia andromeda pegasus perseus hercules draco cygnus lyra aquila hydra centaurus crux phoenix rigel vega antares arcturus aldebaran pollux castor altair deneb procyon canopus spica regulus fomalhaut bellatrix cepheus ophiuchus bootes auriga delphinus proxima corvus lupus algol mizar pleiades sol',
-      common: 'sun orion leo gemini aries taurus cancer virgo libra scorpio scorpius sagittarius capricorn capricornus aquarius pisces sirius polaris betelgeuse',
+      answers: 'sun orion leo gemini aries taurus cancer virgo libra scorpio scorpius sagittarius capricorn capricornus aquarius pisces sirius polaris betelgeuse cassiopeia andromeda pegasus perseus hercules draco cygnus lyra aquila hydra centaurus crux phoenix rigel vega antares arcturus aldebaran pollux castor altair deneb procyon canopus spica regulus fomalhaut bellatrix cepheus ophiuchus bootes auriga delphinus proxima corvus lupus algol mizar pleiades sol achernar capella hadar mimosa acrux gacrux shaula adhara alnilam alnitak mintaka saiph alioth alkaid dubhe merak phecda phad megrez alcor thuban eltanin rastaban kochab pherkad alderamin errai schedar caph ruchbah segin mirach almach alpheratz markab scheat algenib enif mirfak atik hamal sheratan mesarthim elnath alcyone electra maia merope taygeta pleione atlas celaeno sterope asterope alhena mebsuta tejat wasat propus acubens tarf algieba denebola zosma chertan rasalas porrima vindemiatrix zavijava zaniah syrma zubenelgenubi zubenelgenubis dschubba graffias acrab sargas lesath jabbah kaus nunki ascella alnasl rukbat arkab sadalmelik sadalsuud skat sadachbia albali algedi dabih nashira alrescha mira menkar diphda ankaa alphard alkes gienah algorab kraz minkar sheliak sulafat albireo sadr aljanah tarazed alshain okab sualocin rotanev rasalgethi kornephoros rasalhague cebalrai sabik yed izar muphrid nekkar seginus alphecca gemma unukalhai menkalinan hassaleh mirzam wezen aludra furud arneb nihal phact wazn cursa zaurak rana acamar naos suhail avior aspidiske miaplacidus markeb alsephina regor peacock alnair atria menkent rigil toliman merga tania alula talitha muscida castula chara cor antlia apus ara caelum camelopardalis canes canis carina cetus chamaeleon circinus columba coma corona crater dorado equuleus eridanus fornax grus horologium hydrus indus lacerta lepus lynx mensa microscopium monoceros musca norma octans pavo pictor puppis pyxis reticulum sagitta sculptor scutum serpens sextans telescopium triangulum tucana ursa vela volans vulpecula argo titawin ran veritate copernicus',
     },
     {
       id: 'fabric',
       prompt: 'A fabric or textile',
       perfectForge: 'byssus',
       note: 'Sea silk, spun from the fine beard of a giant Mediterranean clam.',
-      niche: 'tencel lyocell modal ramie pima vicuna qiviut challis charmeuse voile organdy batiste cambric lawn percale chintz cretonne toile ticking madras oxford piqu pique dimity dotted plisse moleskin fustian velveteen plush baize broadcloth melton loden serge worsted cheviot tricotine whipcord drill duck cavalry barathea bombazine grosgrain faille moire samite lame lampas matelasse cloque jacquard dupioni dupion shantung tussar tussah tussore habotai habutai pongee noil sendal sarcenet sarsenet peau marquisette ninon grenadine tarlatan buckram scrim crinoline crinolin horsehair osnaburg nankeen linsey woolsey shoddy mungo kersey frieze baft haircloth stockinette tricot interlock ripstop goretex cordura tyvek ultrasuede alcantara naugahyde leatherette pleather vinyl neoprene lurex chantilly bobbinet filet guipure macrame crochet ikat kente adire ankara bogolanfini mudcloth kitenge kanga aso kuba barkcloth tapa kapa siapo songket shibori boro kasuri chirimen tsumugi nishijin sashiko khadi khaddar jamdani chanderi banarasi kanjeevaram patola bandhani ajrak kalamkari phulkari zari pashmina shahtoosh mashru muga eri himroo kosa paithani sari dhaka dowlas holland huckaback diaper drugget russet scarlet stammel say saxony shalloon tammy tiretaine paduasoy lustring ottoman petersham zibeline ratine boucle bouclette eolienne etamine gossamer illusion pina abaca sinamay raffia sisal kapok coir oilskin tarpaulin tarp sailcloth duvetyn delaine galatea jaconet mull nainsook silesia surah tabby ventile zephyr wadmal vadmal wincey winceyette',
-      uncommon: 'cashmere tweed corduroy chiffon tulle burlap hessian jute hemp gingham plaid tartan taffeta organza mohair angora alpaca merino velour terry terrycloth muslin gauze jersey crepe seersucker chenille chambray poplin khaki twill acrylic microfiber sateen georgette brocade damask batik calico chino cheesecloth viscose viyella oilcloth gabardine herringbone houndstooth bamboo elastane kevlar tapestry sequin mesh net knit',
-      common: 'cotton wool silk denim leather linen polyester nylon velvet lace felt fur canvas satin flannel fleece suede spandex lycra rayon',
+      answers: 'cotton wool silk denim leather linen polyester nylon velvet lace felt fur canvas satin flannel fleece suede spandex lycra rayon cashmere tweed corduroy chiffon tulle burlap hessian jute hemp gingham plaid tartan taffeta organza mohair angora alpaca merino velour terry terrycloth muslin gauze jersey crepe seersucker chenille chambray poplin khaki twill acrylic microfiber sateen georgette brocade damask batik calico chino cheesecloth viscose viyella oilcloth gabardine herringbone houndstooth bamboo elastane kevlar tapestry sequin mesh net knit tencel lyocell modal ramie pima vicuna qiviut challis charmeuse voile organdy batiste cambric lawn percale chintz cretonne toile ticking madras oxford piqu pique dimity dotted plisse moleskin fustian velveteen plush baize broadcloth melton loden serge worsted cheviot tricotine whipcord drill duck cavalry barathea bombazine grosgrain faille moire samite lame lampas matelasse cloque jacquard dupioni dupion shantung tussar tussah tussore habotai habutai pongee noil sendal sarcenet sarsenet peau marquisette ninon grenadine tarlatan buckram scrim crinoline crinolin horsehair osnaburg nankeen linsey woolsey shoddy mungo kersey frieze baft haircloth stockinette tricot interlock ripstop goretex cordura tyvek ultrasuede alcantara naugahyde leatherette pleather vinyl neoprene lurex chantilly bobbinet filet guipure macrame crochet ikat kente adire ankara bogolanfini mudcloth kitenge kanga aso kuba barkcloth tapa kapa siapo songket shibori boro kasuri chirimen tsumugi nishijin sashiko khadi khaddar jamdani chanderi banarasi kanjeevaram patola bandhani ajrak kalamkari phulkari zari pashmina shahtoosh mashru muga eri himroo kosa paithani sari dhaka dowlas holland huckaback diaper drugget russet scarlet stammel say saxony shalloon tammy tiretaine paduasoy lustring ottoman petersham zibeline ratine boucle bouclette eolienne etamine gossamer illusion pina abaca sinamay raffia sisal kapok coir oilskin tarpaulin tarp sailcloth duvetyn delaine galatea jaconet mull nainsook silesia surah tabby ventile zephyr wadmal vadmal wincey winceyette',
     },
     {
       id: 'currency',
       prompt: 'A currency, past or present',
       perfectForge: 'ouguiya',
       note: 'The money of Mauritania. One ouguiya is five khoums, not a hundred of anything.',
-      niche: 'afghani lek kwanza dram manat taka boliviano pula ngultrum leu lei kuna colon cedi quetzal gourde lempira hryvnia tenge som sum somoni kip lari loti maloti kwacha rufiyaa ouguiyas tugrik togrog metical kyat naira cordoba balboa kina guarani sol leone tala dobra lilangeni emalangeni birr nakfa dalasi ariary pataca riel vatu bolivar paanga denar tolar kroon lats litas lat austral intijo inti sucre cruzeiro cruzado zaire ekwele syli cauri xu hao jiao fen mao jeon chon sen satang ngwee thebe pesewa kobo khoums tambala lwei butut santim tiyin tyiyn tetri kapeyka bani ban stotinka haler haleru halier filler grosz groszy lipa para qirsh piastre piaster fils halala baisa agora agorot millieme poisha paisa pice anna mohur pagoda fanam cash tael candareen mace picul kuan ryo mon koku oban koban shu bu zeni hwan yang mun daalder thaler taler rijksdaalder reichsmark rentenmark ostmark papiermark goldmark vereinsthaler kreuzer gulden heller batzen rappen angster pistole louis ecu livre sou denier liard testoon teston tournois assignat napoleon stuiver duit patard schelling skilling rigsdaler riksdaler daler ore oere eyrir aurar speciedaler markka penni denga altyn chervonets poltina grivna griven obol stater tetradrachm didrachm hemidrachm mina siglos daric aureus solidus follis as dupondius semis sestertius quinarius antoninianus tremissis hyperpyron nomisma scudo zecchino sequin grosso baiocco soldo soldi quattrino carlino paolo tari maravedi dobla excelente reis milreis vintem tostao moidore angel noble merk bawbee bodle plack unicorn unite laurel halfpenny threepence threepenny bob quid tanner bezant akce kurus asper toman qiran kran abbasi shahi joe piso centimo litecoin monero ripple cardano solana tether zcash wampum cowrie cowry rai manilla',
-      uncommon: 'won ruble rouble real rand krona krone lira shekel dinar dirham mark deutschmark drachma peseta shilling sterling baht dong ringgit rupiah riyal rial zloty forint koruna florin guinea crown farthing ducat doubloon denarius ether ethereum dogecoin renminbi guilder escudo lev kopek centavo centime pfennig talent sesterce groat sovereign tuppence sixpence',
-      common: 'dollar euro pound yen peso cent penny rupee franc yuan bitcoin quarter dime nickel pence',
+      answers: 'dollar euro pound yen peso cent penny rupee franc yuan bitcoin quarter dime nickel pence won ruble rouble real rand krona krone lira shekel dinar dirham mark deutschmark drachma peseta shilling sterling baht dong ringgit rupiah riyal rial zloty forint koruna florin guinea crown farthing ducat doubloon denarius ether ethereum dogecoin renminbi guilder escudo lev kopek centavo centime pfennig talent sesterce groat sovereign tuppence sixpence afghani lek kwanza dram manat taka boliviano pula ngultrum leu lei kuna colon cedi quetzal gourde lempira hryvnia tenge som sum somoni kip lari loti maloti kwacha rufiyaa ouguiyas tugrik togrog metical kyat naira cordoba balboa kina guarani sol leone tala dobra lilangeni emalangeni birr nakfa dalasi ariary pataca riel vatu bolivar paanga denar tolar kroon lats litas lat austral intijo inti sucre cruzeiro cruzado zaire ekwele syli cauri xu hao jiao fen mao jeon chon sen satang ngwee thebe pesewa kobo khoums tambala lwei butut santim tiyin tyiyn tetri kapeyka bani ban stotinka haler haleru halier filler grosz groszy lipa para qirsh piastre piaster fils halala baisa agora agorot millieme poisha paisa pice anna mohur pagoda fanam cash tael candareen mace picul kuan ryo mon koku oban koban shu bu zeni hwan yang mun daalder thaler taler rijksdaalder reichsmark rentenmark ostmark papiermark goldmark vereinsthaler kreuzer gulden heller batzen rappen angster pistole louis ecu livre sou denier liard testoon teston tournois assignat napoleon stuiver duit patard schelling skilling rigsdaler riksdaler daler ore oere eyrir aurar speciedaler markka penni denga altyn chervonets poltina grivna griven obol stater tetradrachm didrachm hemidrachm mina siglos daric aureus solidus follis as dupondius semis sestertius quinarius antoninianus tremissis hyperpyron nomisma scudo zecchino sequin grosso baiocco soldo soldi quattrino carlino paolo tari maravedi dobla excelente reis milreis vintem tostao moidore angel noble merk bawbee bodle plack unicorn unite laurel halfpenny threepence threepenny bob quid tanner bezant akce kurus asper toman qiran kran abbasi shahi joe piso centimo litecoin monero ripple cardano solana tether zcash wampum cowrie cowry rai manilla',
     },
     {
       id: 'dance',
       prompt: 'A dance',
       perfectForge: 'saman',
       note: 'The “dance of a thousand hands” from Aceh, performed kneeling in tight, clapping rows.',
-      niche: 'sardana farandole galliard pavane pavan volta lavolta gavotte bourree sarabande courante allemande gigue chaconne passacaglia passepied rigaudon loure musette branle bransle carole estampie saltarello canary canario coranto morisca morisco almain galop gallop ecossaise schottische polonaise krakowiak oberek kujawiak csardas verbunkos furiant sousedska dumka redowa varsovienne landler schuhplattler zwiefacher hambo polska halling springar gangar cotillion cotillon contradance strathspey hornpipe ceilidh fling farruca bulerias alegrias soleares seguidilla sevillanas jota muineira malaguena paseo pasodoble cachucha zambra habanera danzon guaracha pachanga guajira guaguanco yambu columbia timba casino rueda cumbia porro mapale vallenato joropo marinera huayno tondero zamba chacarera malambo cueca milonga candombe maxixe choro forro frevo xaxado lundu axe pagode jarabe zapateado bomba plena punta dembow dancehall soca calypso quelbe zouk kizomba kuduro semba kompa beguine tarraxinha gumboot pantsula gwara soukous ndombolo azonto kpanlogo adowa agbadza sabar mbalax jerusalema adumu indlamu eskista kete raqs dabke dabkeh ardah tanoura sema zikr hora horah hava kolo oro syrtos sirtaki kalamatianos hasapiko zeibekiko tsamiko pentozali sousta ballos tsifteteli zeybek halay horon lezginka kochari hopak gopak trepak kamarinskaya khorovod kazachok kathak kathakali bharatanatyam odissi kuchipudi manipuri mohiniyattam sattriya garba dandiya raas giddha ghoomar lavani bihu chhau kalbelia ghumar yakshagana dhamal khattak attan cham lhamo bon awa kagura bugaku buyo odori kabuki noh butoh yosakoi parapara ganggangsullae buchaechum talchum salpuri yangge lion dragon legong kecak barong pendet jaipongan bedhaya topeng zapin joget tinikling singkil pandanggo kuratsa itik lamvong ramvong apsara khon poi siva meke otea aparima tamure ori balboa shag blackbottom cakewalk turkey bunny shake mashed watusi frug pony jerk monkey swim hitchhike madison stroll hully bump funky pogo skank moonstomp mosh waacking whacking tutting litefeet turfing jerking gliding jookin bucking footwork shuffle jumpstyle hakken tecktonik gabber dougie stanky wobble cupid nae dabbing juju renegade harlem griddy lyrical modern burlesque pole maypole sword stepping stomp juba hambone buck flatfoot tapdance softshoe eurythmy butterfly bamboula calinda kalinda carabine',
-      uncommon: 'foxtrot quickstep flamenco bolero cha chacha mambo merengue bachata charleston jitterbug lindy jig reel hula cancan minuet twerk twerking krump krumping vogue voguing shimmy hustle zumba bhangra barn clog clogging morris reggaeton lambada tarantella fandango contemporary locking popping bop hokeypokey boogie dab electric slide quadrille mazurka capoeira haka worm',
-      common: 'waltz tango salsa ballet tap disco jazz breakdance hiphop ballroom swing twist jive samba rumba polka conga macarena robot moonwalk floss belly line square limbo',
+      answers: 'waltz tango salsa ballet tap disco jazz breakdance hiphop ballroom swing twist jive samba rumba polka conga macarena robot moonwalk floss belly line square limbo foxtrot quickstep flamenco bolero cha chacha mambo merengue bachata charleston jitterbug lindy jig reel hula cancan minuet twerk twerking krump krumping vogue voguing shimmy hustle zumba bhangra barn clog clogging morris reggaeton lambada tarantella fandango contemporary locking popping bop hokeypokey boogie dab electric slide quadrille mazurka capoeira haka worm sardana farandole galliard pavane pavan volta lavolta gavotte bourree sarabande courante allemande gigue chaconne passacaglia passepied rigaudon loure musette branle bransle carole estampie saltarello canary canario coranto morisca morisco almain galop gallop ecossaise schottische polonaise krakowiak oberek kujawiak csardas verbunkos furiant sousedska dumka redowa varsovienne landler schuhplattler zwiefacher hambo polska halling springar gangar cotillion cotillon contradance strathspey hornpipe ceilidh fling farruca bulerias alegrias soleares seguidilla sevillanas jota muineira malaguena paseo pasodoble cachucha zambra habanera danzon guaracha pachanga guajira guaguanco yambu columbia timba casino rueda cumbia porro mapale vallenato joropo marinera huayno tondero zamba chacarera malambo cueca milonga candombe maxixe choro forro frevo xaxado lundu axe pagode jarabe zapateado bomba plena punta dembow dancehall soca calypso quelbe zouk kizomba kuduro semba kompa beguine tarraxinha gumboot pantsula gwara soukous ndombolo azonto kpanlogo adowa agbadza sabar mbalax jerusalema adumu indlamu eskista kete raqs dabke dabkeh ardah tanoura sema zikr hora horah hava kolo oro syrtos sirtaki kalamatianos hasapiko zeibekiko tsamiko pentozali sousta ballos tsifteteli zeybek halay horon lezginka kochari hopak gopak trepak kamarinskaya khorovod kazachok kathak kathakali bharatanatyam odissi kuchipudi manipuri mohiniyattam sattriya garba dandiya raas giddha ghoomar lavani bihu chhau kalbelia ghumar yakshagana dhamal khattak attan cham lhamo bon awa kagura bugaku buyo odori kabuki noh butoh yosakoi parapara ganggangsullae buchaechum talchum salpuri yangge lion dragon legong kecak barong pendet jaipongan bedhaya topeng zapin joget tinikling singkil pandanggo kuratsa itik lamvong ramvong apsara khon poi siva meke otea aparima tamure ori balboa shag blackbottom cakewalk turkey bunny shake mashed watusi frug pony jerk monkey swim hitchhike madison stroll hully bump funky pogo skank moonstomp mosh waacking whacking tutting litefeet turfing jerking gliding jookin bucking footwork shuffle jumpstyle hakken tecktonik gabber dougie stanky wobble cupid nae dabbing juju renegade harlem griddy lyrical modern burlesque pole maypole sword stepping stomp juba hambone buck flatfoot tapdance softshoe eurythmy butterfly bamboula calinda kalinda carabine',
     },
     {
       id: 'boat',
       prompt: 'A type of boat or ship',
       perfectForge: 'knarr',
       note: 'The Vikings’ deep-bellied cargo ship. It carried settlers to Iceland and Greenland.',
-      niche: 'coracle currach curragh umiak bidarka baidarka pirogue piragua dugout proa prau prahu vaka waka outrigger vinta bangka balangay paraw jong pinisi phinisi lakana dhow sambuk baghlah boom felucca nuggar dahabeah dahabiya bireme trireme quadrireme quinquereme hexareme penteconter liburnian dromon dromond chelandion galleass galliot galiot carrack nao caravel caravelle carvel cog hulk holk hoy crayer balinger pinnace pinnaces fluyt flute flyboat buss bilander brig brigantine barquentine barque bark xebec polacca tartane tartan pink felouque settee bragozzo trabaccolo navicella sandolo vaporetto bucentaur bucintoro caique gulet mahone sacoleva tjalk botter schuyt schokker skute boeier zeesboot aak kaag trekschuit narrowboat wherry keelboat keel sculler scull shell gig yawl yole yawlboat smack drifter seiner longliner crabber shrimper dogger dory bateau sharpie cat catboat pungy bugeye deadrise flatboat broadhorn scow gundalow garvey sneakbox guideboat peapod wanigan durham packet indiaman merchantman monitor ironclad ram torpedo sloops minelayer corsair privateer fireship bomb razee flagship tender collier coaster reefer roro lakeship whaleback trow tramp containership bulker lash lcu amphibian swath tjotter jolly cockboat cock shallop jollyboat whaleboat faering snekke skeid drakkar karve byrding seksring pram praam optimist laser sunfish moth snipe star soling finn tornado windjammer pilot lorcha wasen kawabune tekkosen sekibune atakebune kobaya turtle panokseon geobukseon mtepe jahazi ngalawa mokoro balsa totora reed catarina jangada saveiro chata tarada quffa guffa kuphar kelek mashuf masula houri pattamar kettuvallam vallam snakeboat oruwa yathra dredger dredge bumboat pontoons hydroplanes trimarans vedette bathyscaphe bathysphere tartana sponson luzzu dghajsa kayik gajeta batana pasara cobla coble cobble yoal sixareen sgoth zulu fifie nobby prawner sixern foyboat hooker pucan gleoiteog gallivat grab ghurab budgerow',
-      uncommon: 'catamaran schooner frigate destroyer galleon trawler barge pontoon longship clipper sloop cutter ketch corvette carrier freighter icebreaker hovercraft hydrofoil airboat liner cruise trimaran galley junk sampan riverboat showboat longboat powerboat runabout lugger skiff punt pedalo gunboat dreadnought minesweeper hydroplane inflatable jetski launch lighter ark dragonboat iceboat whaler skipjack uboat',
-      common: 'canoe kayak yacht ferry sailboat submarine sub tugboat tug raft cruiser speedboat rowboat lifeboat motorboat battleship tanker dinghy warship steamboat steamship houseboat gondola',
+      answers: 'canoe kayak yacht ferry sailboat submarine sub tugboat tug raft cruiser speedboat rowboat lifeboat motorboat battleship tanker dinghy warship steamboat steamship houseboat gondola catamaran schooner frigate destroyer galleon trawler barge pontoon longship clipper sloop cutter ketch corvette carrier freighter icebreaker hovercraft hydrofoil airboat liner cruise trimaran galley junk sampan riverboat showboat longboat powerboat runabout lugger skiff punt pedalo gunboat dreadnought minesweeper hydroplane inflatable jetski launch lighter ark dragonboat iceboat whaler skipjack uboat coracle currach curragh umiak bidarka baidarka pirogue piragua dugout proa prau prahu vaka waka outrigger vinta bangka balangay paraw jong pinisi phinisi lakana dhow sambuk baghlah boom felucca nuggar dahabeah dahabiya bireme trireme quadrireme quinquereme hexareme penteconter liburnian dromon dromond chelandion galleass galliot galiot carrack nao caravel caravelle carvel cog hulk holk hoy crayer balinger pinnace pinnaces fluyt flute flyboat buss bilander brig brigantine barquentine barque bark xebec polacca tartane tartan pink felouque settee bragozzo trabaccolo navicella sandolo vaporetto bucentaur bucintoro caique gulet mahone sacoleva tjalk botter schuyt schokker skute boeier zeesboot aak kaag trekschuit narrowboat wherry keelboat keel sculler scull shell gig yawl yole yawlboat smack drifter seiner longliner crabber shrimper dogger dory bateau sharpie cat catboat pungy bugeye deadrise flatboat broadhorn scow gundalow garvey sneakbox guideboat peapod wanigan durham packet indiaman merchantman monitor ironclad ram torpedo sloops minelayer corsair privateer fireship bomb razee flagship tender collier coaster reefer roro lakeship whaleback trow tramp containership bulker lash lcu amphibian swath tjotter jolly cockboat cock shallop jollyboat whaleboat faering snekke skeid drakkar karve byrding seksring pram praam optimist laser sunfish moth snipe star soling finn tornado windjammer pilot lorcha wasen kawabune tekkosen sekibune atakebune kobaya turtle panokseon geobukseon mtepe jahazi ngalawa mokoro balsa totora reed catarina jangada saveiro chata tarada quffa guffa kuphar kelek mashuf masula houri pattamar kettuvallam vallam snakeboat oruwa yathra dredger dredge bumboat pontoons hydroplanes trimarans vedette bathyscaphe bathysphere tartana sponson luzzu dghajsa kayik gajeta batana pasara cobla coble cobble yoal sixareen sgoth zulu fifie nobby prawner sixern foyboat hooker pucan gleoiteog gallivat grab ghurab budgerow',
     },
   ],
 ];
@@ -439,9 +425,9 @@ const SETS = [
 const ROUNDS = 5;
 const ROUND_MS = 25000;
 const MAX_WORD = 20;
+const FORGE_POINTS = 100;
+const FIRST_DAY = '2026-12-28';   // the UTC date of puzzle No. 1
 const DAY_MS = 86400000;
-const POINTS = { perfectForge: 100, niche: 50, uncommon: 30, common: 10 };
-const LABEL = { perfectForge: 'Perfect Forge', niche: 'Niche', uncommon: 'Uncommon', common: 'Common' };
 
 /* ==================== Letters and answers ==================== */
 const uniqueLetters = (word) => [...new Set(word.toUpperCase().replace(/[^A-Z]/g, ''))];
@@ -449,24 +435,19 @@ const letterMask = (word) => uniqueLetters(word).reduce((mask, c) => mask | (1 <
 
 const QUESTIONS = new Map();
 for (const question of SETS.flat()) {
-  // answers: every accepted word, in capitals, with its tier. A word listed twice keeps its lower tier.
-  question.answers = new Map([[question.perfectForge.toUpperCase(), 'perfectForge']]);
-  for (const tier of ['common', 'uncommon', 'niche']) {
-    for (const word of question[tier].toUpperCase().trim().split(/\s+/)) {
-      if (!question.answers.has(word)) question.answers.set(word, tier);
-    }
-  }
+  question.secret = question.perfectForge.toUpperCase();
+  question.accepted = new Set([question.secret, ...question.answers.toUpperCase().trim().split(/\s+/)]);
   QUESTIONS.set(question.id, question);
 }
 
-/* The tier a word earns, or null. Simple plurals and singulars of a listed word count as that word. */
-function tierOf(question, word) {
-  const { answers } = question;
-  return answers.get(word)
-    || (word.length > 3 && word.endsWith('S') && answers.get(word.slice(0, -1)))
-    || (word.length > 4 && word.endsWith('ES') && answers.get(word.slice(0, -2)))
-    || (word.length > 3 && answers.get(word + 'S'))
-    || null;
+/* 'perfect', 'cleared' or null. Simple plurals and singulars of a listed word count as that word. */
+function judge(question, word) {
+  const forms = [word];
+  if (word.length > 3 && word.endsWith('S')) forms.push(word.slice(0, -1));
+  if (word.length > 4 && word.endsWith('ES')) forms.push(word.slice(0, -2));
+  if (word.length > 3) forms.push(word + 'S');
+  const match = forms.find((form) => question.accepted.has(form));
+  return match ? (match === question.secret ? 'perfect' : 'cleared') : null;
 }
 
 /* True when two words differ by one added, missing, changed or swapped letter. */
@@ -481,13 +462,13 @@ function isNear(a, b) {
 
 /* A likely typo of a listed answer. The secret answer never counts, so the hint can't give it away. */
 const isNearMiss = (question, word) =>
-  word.length > 3 && [...question.answers].some(([answer, tier]) => tier !== 'perfectForge' && isNear(word, answer));
+  word.length > 3 && [...question.accepted].some((answer) => answer !== question.secret && isNear(word, answer));
 
 /* ==================== Solver ==================== */
 /* Letter masks worth trying: an answer that contains another answer's letters never helps. */
 function usefulMasks(question) {
   if (!question.masks) {
-    const all = [...new Set([...question.answers.keys()].map(letterMask))];
+    const all = [...new Set([...question.accepted].map(letterMask))];
     question.masks = all.filter((a) => !all.some((b) => b !== a && (a & b) === b));
   }
   return question.masks;
@@ -509,8 +490,9 @@ const hasPlayableAnswer = (question, burned) => {
 };
 
 /* ==================== Daily and practice sets ==================== */
-const dayKeyOf = (now) => new Date(now).toISOString().slice(0, 10);          // UTC date, YYYY-MM-DD
+const today = () => new Date().toISOString().slice(0, 10);                   // UTC date, YYYY-MM-DD
 const dayNumber = (key) => Math.floor(Date.parse(key + 'T00:00:00Z') / DAY_MS);
+const puzzleNumber = (key) => Math.max(1, dayNumber(key) - dayNumber(FIRST_DAY) + 1);
 const formatDay = (key) => new Date(key + 'T00:00:00Z').toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric', year: 'numeric' });
 
 /* Seeded random numbers (mulberry32): the same seed gives the same sequence on every device. */
@@ -553,87 +535,85 @@ function practiceQuestions(avoid) {
 }
 
 /* ==================== Saving ==================== */
-/* Storage can be blocked, full or edited by hand, so the game must work without it. */
-const read = (key) => { try { return JSON.parse(localStorage.getItem('cinder:v1:' + key)); } catch { return null; } };
-const write = (key, value) => { try { localStorage.setItem('cinder:v1:' + key, JSON.stringify(value)); } catch { /* not remembered */ } };
+/* Only the daily run and the stats are saved. Storage can be blocked, full or edited by hand,
+   so the game must work without it. */
+const read = (key) => { try { return JSON.parse(localStorage.getItem('cinder:v2:' + key)); } catch { return null; } };
+const write = (key, value) => { try { localStorage.setItem('cinder:v2:' + key, JSON.stringify(value)); } catch { /* not remembered */ } };
 
-let stats = { lastDayKey: null, streak: 0, bestStreak: 0, played: 0, bestScore: 0, ...read('stats') };
+let stats = { lastDay: null, streak: 0, bestStreak: 0, played: 0, forges: 0, ...read('stats') };
 
 /* Counts a finished daily run. Counting the same day twice changes nothing. */
 function recordDaily() {
-  const last = stats.lastDayKey && dayNumber(stats.lastDayKey), day = dayNumber(run.dayKey);
+  const last = stats.lastDay && dayNumber(stats.lastDay), day = dayNumber(run.day);
   if (last && day <= last) return;
   const streak = last === day - 1 ? stats.streak + 1 : 1;
-  stats = {
-    lastDayKey: run.dayKey,
-    streak,
-    bestStreak: Math.max(streak, stats.bestStreak),
-    played: stats.played + 1,
-    bestScore: Math.max(totalPoints(), stats.bestScore),
-  };
+  stats = { lastDay: run.day, streak, bestStreak: Math.max(streak, stats.bestStreak), played: stats.played + 1, forges: stats.forges + forgeCount() };
   write('stats', stats);
 }
 
 /* The streak lapses once a whole UTC day has been missed. */
-const currentStreak = () =>
-  stats.lastDayKey && dayNumber(dayKeyOf(Date.now())) - dayNumber(stats.lastDayKey) <= 1 ? stats.streak : 0;
+const currentStreak = () => (stats.lastDay && dayNumber(today()) - dayNumber(stats.lastDay) <= 1 ? stats.streak : 0);
 
 /* ==================== The run ==================== */
-/* phase: ready (waiting for the player), play (clock running), result (showing an outcome), done */
+/* phase: ready (waiting for Begin), play (clock running), result (showing an outcome), done
+   Each round is { id, result: 'perfect' | 'cleared' | 'skipped' | 'time', word, burned } */
 let run;
 let notice = null;       // { text, error }
 let rejected = false;    // the last guess was refused, so the next letter starts a new word
-let resultTimer;
+let timers = [];
 
-const totalPoints = () => run.rounds.reduce((sum, r) => sum + r.points, 0);
-const currentQuestion = () => QUESTIONS.get(run.questionIds[run.phase === 'result' || run.phase === 'done' ? run.rounds.length - 1 : run.rounds.length]);
+const later = (fn, ms) => timers.push(setTimeout(fn, ms));
+const clearTimers = () => { timers.forEach(clearTimeout); timers = []; };
+const forgeCount = () => run.rounds.filter((r) => r.result === 'perfect').length;
+const currentQuestion = () => QUESTIONS.get(run.ids[Math.min(run.phase === 'result' ? run.rounds.length - 1 : run.rounds.length, ROUNDS - 1)]);
 
 const newRun = (mode, questions) => ({
-  mode, dayKey: dayKeyOf(Date.now()), questionIds: questions.map((q) => q.id),
-  phase: 'ready', deadline: null, rounds: [], burned: [], resetRound: null, word: '',
+  mode, day: today(), ids: questions.map((q) => q.id), phase: 'ready', deadline: null, rounds: [], burned: [], resetRound: null, word: '',
 });
-const newDaily = () => newRun('daily', SETS[dailySetIndex(dayNumber(dayKeyOf(Date.now())), SETS.length)]);
 
-function savedRun(mode) {
-  const r = read(mode);
-  const intact = r && r.mode === mode && ['ready', 'play', 'result', 'done'].includes(r.phase) && typeof r.word === 'string'
-    && typeof r.dayKey === 'string' && Array.isArray(r.rounds) && Array.isArray(r.burned) && Array.isArray(r.questionIds)
-    && r.questionIds.length === ROUNDS && r.questionIds.every((id) => QUESTIONS.has(id));
-  return intact && (mode === 'practice' || r.dayKey === dayKeyOf(Date.now())) ? r : null;
+function savedDaily() {
+  const r = read('daily');
+  const intact = r && r.mode === 'daily' && r.day === today() && ['ready', 'play', 'result', 'done'].includes(r.phase)
+    && typeof r.word === 'string' && Array.isArray(r.rounds) && Array.isArray(r.burned) && Array.isArray(r.ids)
+    && r.ids.length === ROUNDS && r.ids.every((id) => QUESTIONS.has(id));
+  return intact ? r : null;
 }
 
-function openRun(next) {
-  clearTimeout(resultTimer);
-  run = next;
+/* Today's run. The clock never stops while the page is closed: a round past its deadline is out of time. */
+function loadDaily() {
+  clearTimers();
+  run = savedDaily() || newRun('daily', SETS[dailySetIndex(dayNumber(today()), SETS.length)]);
   notice = null;
   rejected = false;
-  // The clock never stops while the page is closed: a round past its deadline is out of time.
-  if (run.phase === 'play' && Date.now() >= run.deadline) recordRound('time', null);
+  if (run.phase === 'play' && Date.now() >= run.deadline) addRound('time');
   if (run.phase === 'result') run.phase = run.rounds.length >= ROUNDS ? 'done' : 'ready';
-  if (run.phase === 'done' && run.mode === 'daily') recordDaily();
-  commit();
-  scrollTo(0, 0);
-}
-function openMode(mode) {
-  write('mode', mode);
-  openRun(savedRun(mode) || (mode === 'daily' ? newDaily() : newRun('practice', practiceQuestions([]))));
+  if (run.phase === 'done') recordDaily();
+  save();
 }
 
-function commit() {
-  write(run.mode, run);
-  render();
+function loadPractice() {
+  const avoid = run ? run.ids : [];
+  clearTimers();
+  run = newRun('practice', practiceQuestions(avoid));
+  notice = null;
+  rejected = false;
 }
 
-function startClock() {
+const save = () => { if (run.mode === 'daily') write('daily', run); };
+
+function startRound() {
   run.phase = 'play';
   run.deadline = Date.now() + ROUND_MS;
   notice = null;
-  commit();
+  save();
+  replay($('entry'), 'leaving');
+  drawGame();
+  runClock();
 }
 
-function recordRound(end, tier) {
-  const word = tier ? run.word : '', burned = uniqueLetters(word);
-  run.rounds.push({ questionId: currentQuestion().id, end, word, tier, points: tier ? POINTS[tier] : 0, burned });
+function addRound(result) {
+  const word = result === 'perfect' || result === 'cleared' ? run.word : '', burned = uniqueLetters(word);
+  run.rounds.push({ id: currentQuestion().id, result, word, burned });
   run.burned.push(...burned);
   Object.assign(run, { phase: 'result', deadline: null, word: '' });
   notice = null;
@@ -641,35 +621,41 @@ function recordRound(end, tier) {
 }
 
 /* Ends the round, shows the outcome briefly, then moves on. */
-function endRound(end, tier = null) {
-  recordRound(end, tier);
-  commit();
-  resultTimer = setTimeout(() => {
-    if (run.rounds.length < ROUNDS) return startClock();
+function endRound(result) {
+  clearTimers();
+  addRound(result);
+  save();
+  drawGame();
+  const hold = result === 'perfect' ? 2300 : 1300;
+  if (run.rounds.length < ROUNDS) {
+    later(() => $('entry').classList.add('leaving'), hold);
+    later(startRound, hold + (calm() ? 0 : 200));
+    return;
+  }
+  later(() => {
     run.phase = 'done';
+    save();
     if (run.mode === 'daily') recordDaily();
-    commit();
-    scrollTo(0, 0);
-  }, tier === 'perfectForge' ? 2400 : 1500);
+    show('summary');
+  }, hold);
 }
 
 function fail(text) {
   notice = { text, error: true };
-  render();
-  $('tiles').classList.remove('shake');
-  void $('tiles').offsetWidth; // restart the animation
-  $('tiles').classList.add('shake');
+  drawGame();
+  replay($('ledger'), 'shake', true);
 }
 
 function typeLetter(letter) {
   if (run.phase !== 'play') return;
   if (run.burned.includes(letter)) return fail(`Letter '${letter}' burned`);
-  if (rejected) run.word = '';
+  if (rejected) { run.word = ''; drawWord(''); }
   rejected = false;
   if (run.word.length >= MAX_WORD) return fail('Too long');
   run.word += letter;
   notice = null;
-  commit();
+  save();
+  drawGame();
 }
 
 function erase() {
@@ -677,16 +663,16 @@ function erase() {
   run.word = run.word.slice(0, -1);
   rejected = false;
   notice = null;
-  commit();
+  save();
+  drawGame();
 }
 
-function enter() {
-  if (run.phase === 'ready') return startClock();
+function submit() {
   if (run.phase !== 'play') return;
   if (Date.now() >= run.deadline) return endRound('time');
   if (run.word.length < 2) return fail(run.word ? 'Too short' : 'Type a word');
-  const question = currentQuestion(), tier = tierOf(question, run.word);
-  if (tier) return endRound('answer', tier);
+  const question = currentQuestion(), result = judge(question, run.word);
+  if (result) return endRound(result);
   if (isNearMiss(question, run.word)) return fail('Not accepted. Check the spelling');
   rejected = true;
   fail('Not accepted');
@@ -697,11 +683,13 @@ function resetLetters() {
   run.burned = [];
   run.resetRound = run.rounds.length + 1;
   notice = { text: 'All 26 letters restored', error: false };
-  commit();
+  save();
+  drawGame();
 }
 
-/* ==================== Drawing ==================== */
+/* ==================== Drawing helpers ==================== */
 const $ = (id) => document.getElementById(id);
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const setText = (id, text) => { if ($(id).textContent !== text) $(id).textContent = text; };
 function make(tag, className, ...children) {
   const node = document.createElement(tag);
@@ -710,103 +698,162 @@ function make(tag, className, ...children) {
   return node;
 }
 
-const outcome = (round) => (round.tier ? LABEL[round.tier] : round.end === 'time' ? 'Out of time' : 'Skipped');
+/* Restarts a CSS animation by taking a class off and, if asked, putting it back. */
+function replay(node, className, add = false) {
+  node.classList.remove(className);
+  node.style.animation = 'none';
+  void node.offsetWidth;
+  node.style.animation = '';
+  if (add) node.classList.add(className);
+}
 
-/* The clock is measured against the deadline, so a slow or background tab can't stretch a round. */
-function drawClock() {
-  const left = run.phase === 'play' ? Math.min(ROUND_MS, Math.max(0, run.deadline - Date.now())) : ROUND_MS;
+/* Fades the current screen out and the next one in. */
+let swapping = false;
+function show(name, onShown) {
+  if (swapping) return;
+  const current = document.querySelector('.screen:not([hidden])');
+  const swap = () => {
+    swapping = false;
+    if (current) { current.hidden = true; current.classList.remove('leaving'); }
+    ({ intro: drawIntro, game: drawGame, summary: drawSummary })[name]();
+    $(name).hidden = false;
+    scrollTo(0, 0);
+    if (onShown) onShown();
+  };
+  if (!current || calm()) return swap();
+  swapping = true;
+  current.classList.add('leaving');
+  setTimeout(swap, 170);
+}
+
+/* ==================== Clock ==================== */
+/* requestAnimationFrame moves the bar every frame. A timeout ends the round, because browsers pause
+   animation frames in background tabs. Both measure against the same deadline. */
+let frame = 0;
+function drawClock(left) {
   $('fill').style.transform = `scaleX(${left / ROUND_MS})`;
-  $('clock').textContent = (left / 1000).toFixed(1) + 's';
-  $('card').classList.toggle('low', left <= 5000);
+  setText('clock', (left / 1000).toFixed(1) + 's');
+  $('console').classList.toggle('low', left <= 5000);
+}
+function runClock() {
+  cancelAnimationFrame(frame);
+  const { deadline } = run;
+  const tick = () => {
+    if (run.phase !== 'play' || run.deadline !== deadline) return;
+    drawClock(Math.max(0, deadline - Date.now()));
+    frame = requestAnimationFrame(tick);
+  };
+  const expire = () => {
+    if (run.phase !== 'play' || run.deadline !== deadline) return;
+    if (Date.now() < deadline) return later(expire, deadline - Date.now());
+    drawClock(0);
+    endRound('time');
+  };
+  later(expire, Math.max(0, deadline - Date.now()));
+  tick();
 }
 
-function render() {
-  const done = run.phase === 'done';
-  $('game').hidden = done;
-  $('summary').hidden = !done;
-  setText('streak', `Streak: ${currentStreak()}`);
-  document.querySelectorAll('nav button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.mode === run.mode));
-  done ? renderSummary() : renderGame();
+/* ==================== Screens ==================== */
+const title = () => (run.mode === 'daily' ? `No. ${puzzleNumber(run.day)}` : 'Practice');
+
+function drawIntro() {
+  const daily = run.mode === 'daily', streak = currentStreak();
+  setText('edition', daily ? `No. ${puzzleNumber(run.day)}, ${formatDay(run.day)}` : 'Practice');
+  setText('begin', !daily ? 'Begin Practice Run' : run.phase === 'done' ? 'See Today’s Results'
+    : run.rounds.length ? `Continue at Round ${run.rounds.length + 1}` : 'Begin Daily Run');
+  setText('switch', daily ? 'Practice Mode' : 'Back to today’s puzzle');
+  setText('intro-note', !daily ? 'Five random prompts. Practice doesn’t affect your streak.' : streak ? `Streak: ${streak}` : '');
 }
 
-function renderGame() {
-  const { phase } = run, ready = phase === 'ready', playing = phase === 'play';
-  const last = phase === 'result' ? run.rounds[run.rounds.length - 1] : null;
-  const begun = run.rounds.length > 0, question = currentQuestion();
+/* Adds or removes only the letters that changed, so each new one pops in by itself. */
+function drawWord(word) {
+  const box = $('word'), shown = [...box.querySelectorAll('span')];
+  let same = 0;
+  while (same < shown.length && same < word.length && shown[same].textContent === word[same]) same++;
+  shown.slice(same).forEach((node) => node.remove());
+  for (const c of word.slice(same)) $('caret').before(make('span', '', c));
+  box.style.setProperty('--n', word.length);
+}
 
-  setText('round', `Round ${run.rounds.length + (last ? 0 : 1)} of ${ROUNDS}`);
-  setText('day', run.mode === 'daily' ? formatDay(run.dayKey) : 'Practice');
-  setText('points', `${totalPoints()} points`);
+const OUTCOME = { perfect: 'Perfect Forge', cleared: 'Round Cleared', skipped: 'Skipped', time: 'Out of time' };
+
+function drawGame() {
+  const playing = run.phase === 'play', last = run.phase === 'result' ? run.rounds[run.rounds.length - 1] : null;
+  const question = currentQuestion(), word = last ? last.word : run.word;
+
+  setText('label', title());
+  $('leave').hidden = run.mode === 'daily';
+  setText('round', `Round ${Math.min(ROUNDS, run.rounds.length + (last ? 0 : 1))} of ${ROUNDS}`);
+  setText('forges', `Perfect Forge ${forgeCount()}/${ROUNDS}`);
   setText('letters-left', `${26 - run.burned.length} letters left`);
-  if (!last) drawClock(); // during a result the clock stays where it stopped
+  [...$('track').children].forEach((node, i) => {
+    const result = run.rounds[i]?.result;
+    node.className = !result ? '' : result === 'perfect' || result === 'cleared' ? result : 'missed';
+  });
+  if (run.phase === 'ready') drawClock(ROUND_MS);
 
-  setText('prompt', !ready ? question.prompt : begun ? `Round ${run.rounds.length + 1} is ready` : 'Five prompts, 25 seconds each');
-  setText('intro', begun ? 'The clock starts when you continue.'
-    : 'One word per prompt. Every letter you use is burned for the rest of the run. Rarer answers score more.');
-  setText('start', begun ? 'Continue' : 'Start');
-  $('intro').hidden = $('start').hidden = !ready;
-  $('tiles').hidden = $('status').hidden = ready;
+  setText('prompt', question.prompt);
+  drawWord(word);
+  $('word').className = rejected ? 'rejected' : '';
+  $('caret').hidden = !playing;
+  $('ledger').classList.toggle('perfect', last?.result === 'perfect');
+  $('ledger').setAttribute('aria-label', word ? `Your word: ${word}` : 'No letters typed');
 
-  // Tiles
-  const word = last ? last.word : run.word, count = Math.max(word.length + (playing ? 1 : 0), 5), tiles = $('tiles');
-  tiles.className = last?.tier === 'perfectForge' ? 'perfect' : last?.tier ? 'accepted' : rejected ? 'rejected' : '';
-  tiles.style.setProperty('--n', count);
-  tiles.style.setProperty('--gap', count > 11 ? '2px' : '4px');
-  tiles.setAttribute('aria-label', word ? `Your word: ${word}` : 'No letters typed');
-  tiles.replaceChildren(...Array.from({ length: count }, (_, i) =>
-    make('span', i < word.length ? 'full' : playing && i === word.length ? 'next' : '', word[i] || '')));
-
-  // Status line
   let status = '';
-  if (last) status = `${outcome(last)}${last.tier ? ',' : '.'} ${last.points} points`;
+  if (last) status = last.result === 'perfect' ? `Perfect Forge, +${FORGE_POINTS} PTS` : OUTCOME[last.result];
   else if (notice) status = notice.text;
   else if (playing && !hasPlayableAnswer(question, run.burned)) status = 'No accepted answer fits your letters' + (run.resetRound ? '' : '. Try a reset');
   else if (run.word) status = `Burns ${uniqueLetters(run.word).join(' ')}`;
   setText('status', status);
-  $('status').className = (last ? last.tier === 'perfectForge' : notice?.error) ? 'strong' : '';
+  $('status').className = (last ? last.result === 'perfect' : notice?.error) ? 'strong' : '';
 
-  // Controls and keys
   setText('reset', `Reset Letters (${run.resetRound ? 0 : 1} Left)`);
   $('reset').disabled = !playing || !!run.resetRound || !run.burned.length;
   $('skip').disabled = !playing;
-  document.querySelectorAll('[data-key]').forEach((key) => {
-    const letter = key.dataset.key, dead = run.burned.includes(letter), used = !dead && run.word.includes(letter);
-    key.className = 'key' + (dead ? ' dead' : used ? ' used' : '');
+  for (const [letter, key] of KEYS) {
+    if (letter.length > 1) continue;
+    const dead = run.burned.includes(letter), used = !dead && run.word.includes(letter);
+    key.classList.toggle('dead', dead);
+    key.classList.toggle('used', used);
     key.setAttribute('aria-disabled', dead);
     key.setAttribute('aria-label', letter + (dead ? ', burned' : used ? ', in your word' : ''));
-  });
+  }
 }
 
-function renderSummary() {
-  const hits = run.rounds.filter((r) => r.tier === 'perfectForge').length, daily = run.mode === 'daily';
+function drawSummary() {
+  const daily = run.mode === 'daily', forges = forgeCount();
+  const cleared = run.rounds.filter((r) => r.word).length;
   const midnight = new Date((Math.floor(Date.now() / DAY_MS) + 1) * DAY_MS).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-  setText('total', String(totalPoints()));
-  setText('recap', (hits ? `${hits} Perfect ${hits === 1 ? 'Forge' : 'Forges'}. ` : '')
-    + `${26 - run.burned.length} letters left. ${run.resetRound ? `Letters reset in round ${run.resetRound}.` : 'No reset used.'}`);
-  setText('record', daily ? `Streak ${currentStreak()}, best ${stats.bestStreak}. Played ${stats.played}. Best score ${stats.bestScore}. The next daily set starts at ${midnight} your time.` : '');
-  setText('again', daily ? 'Play a Practice Set' : 'Play Another Set');
+  setText('sum-label', daily ? `CINDER No. ${puzzleNumber(run.day)}, ${formatDay(run.day)}` : 'CINDER Practice');
+  setText('tally', `${forges}/${ROUNDS}`);
+  setText('recap', `${forges * FORGE_POINTS} PTS. ${cleared} of ${ROUNDS} rounds cleared, ${26 - run.burned.length} letters left.`);
+  setText('record', daily ? `Streak ${currentStreak()}, best ${stats.bestStreak}. ${stats.forges} Perfect Forge ${stats.forges === 1 ? 'answer' : 'answers'} all time. The next puzzle starts at ${midnight} your time.` : '');
   setText('copy', 'Copy Results');
+  setText('again', daily ? 'Practice Mode' : 'Play Another Set');
+  $('home').hidden = daily;
   $('blocked').hidden = true;
 
-  $('rounds').replaceChildren(...run.rounds.map((round) => {
-    const question = QUESTIONS.get(round.questionId), hit = round.tier === 'perfectForge';
-    return make('li', '',
+  $('rounds').replaceChildren(...run.rounds.map((round, i) => {
+    const question = QUESTIONS.get(round.id), hit = round.result === 'perfect';
+    const row = make('li', '',
       make('div', 'row',
-        make('div', '', make('p', 'quiet', question.prompt), make('p', 'answer' + (round.word ? '' : ' none'), round.word || outcome(round))),
-        make('div', 'points', make('b', '', String(round.points)), make('span', 'quiet', round.tier ? LABEL[round.tier] : 'No answer'))),
+        make('div', '', make('p', 'quiet', question.prompt), make('p', 'answer' + (round.word ? '' : ' none'), round.word || 'No answer')),
+        make('p', 'verdict', OUTCOME[round.result], ...(hit ? [make('b', '', `+${FORGE_POINTS} PTS`)] : []))),
       make('p', 'quiet', round.burned.length ? 'Burned ' : 'No letters burned', ...round.burned.map((c) => make('s', '', c))),
       make('p', 'secret' + (hit ? ' hit' : ''), make('span', '', hit ? 'You found the Perfect Forge:' : 'Perfect Forge:'), ' ',
-        make('b', '', question.perfectForge.toUpperCase() + '.'), ' ' + question.note));
+        make('b', '', question.secret + '.'), ' ' + question.note));
+    row.style.setProperty('--i', i);
+    return row;
   }));
 }
 
 /* Plain text that names no answers, so it is safe to share. */
 function resultsText() {
   return [
-    `CINDER | ${run.mode === 'daily' ? formatDay(run.dayKey) : 'Practice'}`,
-    `${totalPoints()} of ${ROUNDS * POINTS.perfectForge} points`,
+    `CINDER ${title()}`,
+    `Perfect Forge: ${forgeCount()}/${ROUNDS} (${forgeCount() * FORGE_POINTS} PTS)`,
     '',
-    ...run.rounds.map((r, i) => `${i + 1}. ${outcome(r)}, ${r.points}`),
+    ...run.rounds.map((r, i) => `${i + 1}. ${OUTCOME[r.result]}`),
     '',
     `Letters left: ${26 - run.burned.length} of 26`,
     `Reset used: ${run.resetRound ? 'round ' + run.resetRound : 'no'}`,
@@ -815,31 +862,40 @@ function resultsText() {
 }
 
 /* ==================== Controls ==================== */
-function addKey(row, label, name, className, action) {
-  const key = make('button', 'key' + className, label);
+const KEYS = new Map();
+function addKey(row, name, face, action) {
+  const cap = make('span', 'cap', face), key = make('button', name.length > 1 ? 'key wide' : 'key', cap);
   key.type = 'button';
   key.setAttribute('aria-label', name);
   key.addEventListener('click', action);
   row.append(key);
-  return key;
+  KEYS.set(name, key);
 }
 for (const letters of ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM']) {
   const row = make('div'), bottom = letters[0] === 'Z';
-  if (bottom) addKey(row, 'Enter', 'Enter', ' wide', enter);
-  for (const c of letters) addKey(row, c, c, '', () => typeLetter(c)).dataset.key = c;
-  if (bottom) {
-    addKey(row, '', 'Backspace', ' wide', erase).innerHTML = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5h11a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H9l-6-7z"/><path d="m12 9.5 5 5m0-5-5 5"/></svg>';
-  }
+  if (bottom) addKey(row, 'Enter', make('b', '', 'Enter'), submit);
+  for (const c of letters) addKey(row, c, make('b', '', c), () => typeLetter(c));
+  if (bottom) addKey(row, 'Backspace', make('b', '', 'Del'), erase);
   $('keys').append(row);
 }
 // A mouse click on a key leaves focus where it was, so a physical Enter always submits.
 $('keys').addEventListener('mousedown', (e) => e.preventDefault());
 
-$('start').addEventListener('click', startClock);
+const begin = () => {
+  if (run.phase === 'done') return show('summary');
+  show('game', startRound);
+};
+$('begin').addEventListener('click', begin);
+$('switch').addEventListener('click', () => { run.mode === 'daily' ? loadPractice() : loadDaily(); show('intro'); });
+$('leave').addEventListener('click', () => { loadDaily(); show('intro'); });
+$('home').addEventListener('click', () => { loadDaily(); show('intro'); });
+$('again').addEventListener('click', () => {
+  const again = run.mode === 'practice';
+  loadPractice();
+  again ? show('game', startRound) : show('intro');
+});
 $('reset').addEventListener('click', resetLetters);
-$('skip').addEventListener('click', () => { if (run.phase === 'play') endRound('skip'); });
-$('again').addEventListener('click', () => { write('mode', 'practice'); openRun(newRun('practice', practiceQuestions(run.questionIds))); });
-document.querySelectorAll('nav button').forEach((b) => b.addEventListener('click', () => { if (b.dataset.mode !== run.mode) openMode(b.dataset.mode); }));
+$('skip').addEventListener('click', () => { if (run.phase === 'play') endRound('skipped'); });
 
 $('copy').addEventListener('click', async () => {
   try {
@@ -853,40 +909,34 @@ $('copy').addEventListener('click', async () => {
 });
 $('share-text').addEventListener('focus', (e) => e.target.select());
 
-$('help').addEventListener('click', () => $('dialog').showModal());
-$('close-help').addEventListener('click', () => $('dialog').close());
-$('dialog').addEventListener('click', (e) => { if (e.target === $('dialog')) $('dialog').close(); });
-
 addEventListener('keydown', (e) => {
-  if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing || $('dialog').open || run.phase === 'done') return;
-  const button = e.target.closest?.('button');
-  if (/^[a-z]$/i.test(e.key)) {
-    button?.blur(); // typing takes focus off a clicked button, so Enter submits the word
-    if (!e.repeat) typeLetter(e.key.toUpperCase());
-  } else if (e.key === 'Backspace') {
-    e.preventDefault();
-    erase();
-  } else if (e.key === 'Enter' && !button) {
-    e.preventDefault();
-    if (!e.repeat) enter();
-  }
+  if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing || $('game').hidden || swapping) return;
+  const button = e.target.closest?.('button'), letter = /^[a-z]$/i.test(e.key) ? e.key.toUpperCase() : null;
+  if (e.key === 'Enter' && button) return; // Enter on a focused button presses that button
+  const key = KEYS.get(letter || e.key);
+  if (!key) return;
+  if (letter) button?.blur();              // typing takes focus off a clicked button, so Enter submits the word
+  else e.preventDefault();
+  key.classList.add('down');
+  setTimeout(() => key.classList.remove('down'), 110);
+  if (e.key === 'Backspace') erase();
+  else if (e.repeat) return;
+  else if (letter) typeLetter(letter);
+  else submit();
 });
 
-setInterval(() => {
-  if (run.phase !== 'play') return;
-  drawClock();
-  if (Date.now() >= run.deadline) endRound('time');
-}, 50);
-
-// A page left open overnight picks up the new daily set, but never drops a run in progress.
+// A page left open overnight picks up the new puzzle, but never drops a run in progress.
 function refreshDay() {
-  const idle = run.phase === 'done' || (run.phase === 'ready' && !run.rounds.length);
-  if (!document.hidden && run.mode === 'daily' && idle && run.dayKey !== dayKeyOf(Date.now())) openMode('daily');
+  const idle = run.phase === 'done' || (run.phase === 'ready' && $('game').hidden);
+  if (!document.hidden && !swapping && run.mode === 'daily' && idle && run.day !== today()) { loadDaily(); show('intro'); }
 }
 document.addEventListener('visibilitychange', refreshDay);
 addEventListener('focus', refreshDay);
 
-openMode(read('mode') === 'practice' ? 'practice' : 'daily');
+/* A round whose clock is still running resumes at once. Anything else waits on the intro screen. */
+loadDaily();
+if (run.phase === 'play') show('game', runClock);
+else show('intro');
 </script>
 </body>
 </html>
