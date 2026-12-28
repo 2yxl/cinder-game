@@ -3,130 +3,154 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
-<meta name="theme-color" content="#0B0D10">
+<meta name="theme-color" content="#101318">
 <meta name="description" content="Five obscure prompts, 25 seconds each. Every letter you use burns for the rest of the run.">
 <title>CINDER</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230B0D10'/%3E%3Cpath d='M22 11a8 8 0 1 0 0 10' fill='none' stroke='%23FF5A1F' stroke-width='5'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23101318'/%3E%3Cpath d='M9 10h17l-3 5H6z' fill='%23F3C65F'/%3E%3Cpath d='M9 18h17l-3 5H6z' fill='%239A4E3B'/%3E%3C/svg%3E">
 <style>
+/* Forge palette. Each colour means one thing. */
 :root {
   color-scheme: dark;
-  --canvas: #0B0D10; --text: #FFFFFF; --quiet: #9298A1; --faint: #262A30; --ember: #FF5A1F;
+  --slate: #101318; --iron: #262C36; --dull: #434B58; --quiet: #98A0AE; --text: #F3F0E9;
+  --brass: #E5A93C; --brass-lit: #F3C65F; --brass-edge: #8F6420;   /* active: timer, input line, main button */
+  --teal: #2DD4BF;                                                 /* a cleared round */
+  --rust: #9A4E3B; --rust-hot: #E27A5B;                            /* burned letters */
+  --violet: #C084FC; --amber: #F59E0B;                             /* Perfect Forge, on the summary only */
+  --temper: linear-gradient(100deg, var(--violet) 10%, var(--amber) 90%);
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 * { box-sizing: border-box; margin: 0; min-width: 0; }
-html { background: var(--canvas); }
-body { color: var(--text); font: 16px/1.5 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; }
+html { background: var(--slate); }
+body { overflow-x: clip; color: var(--text); font: 16px/1.5 system-ui, -apple-system, sans-serif; -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; }
+/* Warmth from the hearth, low and to one side */
+body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: radial-gradient(95% 65% at 62% 108%, #33241c 0, #1d1a1d 42%, transparent 78%), var(--slate); }
 button, input, textarea { font: inherit; color: inherit; }
 button { padding: 0; border: 0; background: none; cursor: pointer; touch-action: manipulation; }
 ol { padding: 0; list-style: none; }
-:focus-visible { outline: 2px solid var(--ember); outline-offset: 4px; border-radius: 4px; }
+:focus-visible { outline: 2px solid var(--brass-lit); outline-offset: 4px; border-radius: 3px; }
 [hidden] { display: none !important; }
+.quiet { color: var(--quiet); font-size: 15px; }
 
 /* ---------- Page: the game between two invisible ad rails ---------- */
-.page { display: grid; grid-template-columns: minmax(0, 520px); justify-content: center; }
+.page { display: grid; grid-template-columns: minmax(0, 540px); justify-content: center; }
 .column { display: grid; align-items: start; padding: 0 20px; }
 .rail { display: none; }
 @media (min-width: 1024px) {
-  .page { grid-template-columns: 160px minmax(0, 520px) 160px; justify-content: space-between; padding: 0 24px; }
+  .page { grid-template-columns: 160px minmax(0, 540px) 160px; justify-content: space-between; padding: 0 24px; }
   .column { padding: 0; }
   .rail { position: sticky; top: 24px; display: block; width: 160px; height: 600px; margin-top: 24px; overflow: hidden; }
 }
 
 /* ---------- Screens share one cell, so the old one fades out while the new one fades in ---------- */
-.screen { grid-area: 1 / 1; animation: enter .42s var(--ease) both; }
+.screen { grid-area: 1 / 1; animation: rise .42s var(--ease) both; }
 .screen.leaving { opacity: 0; animation: none; pointer-events: none; transition: opacity .2s var(--ease); }
-@keyframes enter { from { opacity: 0; transform: translateY(12px); } }
+@keyframes rise { from { opacity: 0; transform: translateY(12px); } }
 
-.pill { min-height: 54px; padding: 0 44px; border-radius: 27px; background: var(--ember); color: var(--canvas); font-size: 18px; font-weight: 700; white-space: nowrap; transition: transform .16s var(--ease); }
-.pill:active { transform: scale(.97); }
+/* ---------- Ingots: the five bars that stand for the five rounds ---------- */
+.ingots { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.ingots li { position: relative; height: 9px; overflow: hidden; background: var(--iron); transform: skewX(-24deg); border-radius: 1.5px; }
+.ingots li::before { content: ""; position: absolute; inset: 0; background: var(--fill, transparent); box-shadow: inset 0 1px 0 #ffffff59, inset 0 -2px 0 #00000040; transform: scaleX(0); transform-origin: 0 50%; transition: transform .4s var(--ease); }
+.ingots .now { --fill: var(--brass); }
+.ingots .cleared { --fill: var(--teal); }
+.ingots .missed { --fill: var(--dull); }
+.ingots .perfect { --fill: var(--temper); }
+.ingots .now::before, .ingots .cleared::before, .ingots .missed::before, .ingots .perfect::before { transform: none; }
+
+/* Main button: a brass plate that sinks onto its edge */
+.plate { position: relative; min-height: 56px; padding: 0 38px 5px; border-radius: 7px; background: var(--brass-edge); color: #231703; font-size: 18px; font-weight: 750; white-space: nowrap; isolation: isolate; }
+.plate::before { content: ""; position: absolute; inset: 0 0 5px; z-index: -1; border-radius: 7px; background: linear-gradient(var(--brass-lit), var(--brass)); box-shadow: inset 0 1px 0 #fff3cf; transition: transform .16s var(--ease); }
+.plate span { display: block; transition: transform .16s var(--ease); }
+.plate:active::before, .plate:active span { transform: translateY(4px); }
 .plain { min-height: 44px; color: var(--quiet); font-size: 15px; font-weight: 500; white-space: nowrap; transition: opacity .2s var(--ease); }
 .plain:enabled:hover { color: var(--text); }
 .plain:disabled { opacity: .4; cursor: default; }
 
 /* ---------- Intro ---------- */
-#intro { display: flex; flex-direction: column; align-items: center; min-height: 100vh; min-height: 100svh; padding: clamp(64px, 23vh, 220px) 0 20px; text-align: center; }
-#intro h1 { font-size: clamp(56px, 17vw, 92px); font-weight: 800; line-height: 1; letter-spacing: -.055em; }
-#intro ol { margin: 28px 0 40px; color: var(--quiet); font-size: 17px; line-height: 1.9; }
-
+#intro { display: flex; flex-direction: column; align-items: center; min-height: 100vh; min-height: 100svh; padding: clamp(56px, 21vh, 200px) 0 20px; text-align: center; }
+#intro h1 { font-size: clamp(58px, 18vw, 100px); font-weight: 850; line-height: .95; letter-spacing: -.055em; text-shadow: 0 2px 0 #6d6a64, 0 4px 0 #2c2e33; }
+#intro .ingots { width: min(100%, 300px); margin: 26px 0 28px; }
+#intro .ingots li { background: none; }
+#intro .ingots li::before { transform: none; }
+.rules { margin-bottom: 36px; color: var(--quiet); font-size: 17px; line-height: 1.85; }
 #edition { margin-top: 16px; }
 #practice { margin-top: auto; font-size: 14px; }
 
 /* ---------- Game ---------- */
 #game { padding: 8px 0 20px; text-align: center; }
-.top { display: flex; align-items: center; justify-content: space-between; min-height: 36px; font-weight: 700; }
-.wordmark { font-size: 17px; font-weight: 800; letter-spacing: -.02em; }
-#round { font-size: 15px; font-variant-numeric: tabular-nums; }
-.time { height: 3px; background: var(--faint); }
-#fill { height: 100%; background: var(--ember); transform-origin: 0 50%; will-change: transform; }
+.top { display: flex; align-items: center; justify-content: space-between; min-height: 36px; }
+.wordmark { font-size: 18px; font-weight: 850; letter-spacing: -.035em; }
+#round { color: var(--quiet); font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.time { height: 3px; margin-top: 9px; overflow: hidden; border-radius: 2px; background: var(--iron); }
+#fill { height: 100%; background: linear-gradient(90deg, var(--brass), var(--brass-lit)); transform-origin: 0 50%; will-change: transform; }
 
-#prompt { display: grid; place-items: center; min-height: 92px; padding: 12px 0; font-size: 28px; font-weight: 750; line-height: 1.2; letter-spacing: -.022em; text-wrap: balance; animation: enter .42s var(--ease) both; }
-#prompt.leaving { opacity: 0; transform: translateY(-10px); animation: none; transition: opacity .18s var(--ease), transform .18s var(--ease); }
+/* A finished round slides out to the left and the next one slides in from the right */
+#stage { animation: slide-in .34s var(--ease) both; }
+#stage.leaving { opacity: 0; transform: translateX(-46px); animation: none; transition: opacity .12s ease-in, transform .12s ease-in; }
+@keyframes slide-in { from { opacity: 0; transform: translateX(56px); } }
+#prompt { display: grid; place-items: center; min-height: 92px; padding: 12px 0; font-size: 28px; font-weight: 750; line-height: 1.2; letter-spacing: -.024em; text-wrap: balance; }
 
-/* The field has no box, only a line that lights up from the middle */
-#form { position: relative; width: min(100%, 380px); margin: 0 auto; }
-#answer { display: block; width: 100%; height: 52px; padding: 0; border: 0; border-radius: 0; outline: 0; background: none; caret-color: var(--ember); font-size: 24px; font-weight: 700; letter-spacing: .04em; text-align: center; text-transform: uppercase; appearance: none; }
-#answer::placeholder { color: #747A83; font-weight: 500; letter-spacing: 0; text-transform: none; opacity: 1; }
-#form::before, #form::after { content: ""; position: absolute; inset: auto 0 0; height: 2px; background: var(--faint); }
-#form::after { background: var(--ember); transform: scaleX(0); transition: transform .45s var(--ease); }
+#form { position: relative; width: min(100%, 400px); margin: 0 auto; }
+#answer { display: block; width: 100%; height: 52px; padding: 0; border: 0; border-radius: 0; outline: 0; background: none; caret-color: var(--brass-lit); font-size: 24px; font-weight: 700; letter-spacing: .05em; text-align: center; text-transform: uppercase; appearance: none; }
+#answer::placeholder { color: #7C8492; font-weight: 500; letter-spacing: 0; text-transform: none; opacity: 1; }
+#form::before, #form::after { content: ""; position: absolute; inset: auto 0 0; height: 3px; border-radius: 2px; background: var(--iron); }
+#form::after { background: linear-gradient(90deg, var(--brass), var(--brass-lit), var(--brass)); transform: scaleX(0); transition: transform .45s var(--ease); }
 #form:focus-within::after { transform: none; }
+/* Cleared: the line turns teal and a teal light passes up through the word */
+.wash { position: absolute; inset: 0; background: linear-gradient(transparent, #2dd4bf4d); opacity: 0; pointer-events: none; }
+.cleared #form::after { background: var(--teal); transform: none; }
+.cleared #answer { color: var(--teal); }
+.cleared .wash { animation: wash .35s var(--ease) both; }
+@keyframes wash { from { opacity: 1; transform: scaleY(1); } to { opacity: 0; transform: scaleY(.3); } }
+.wash { transform-origin: 50% 100%; }
+.missed #form, .missed #prompt { opacity: .3; transition: opacity .16s var(--ease); }
 .shake { animation: shake .3s var(--ease); }
 @keyframes shake { 15%, 55% { transform: translateX(-9px); } 35%, 75% { transform: translateX(9px); } }
 #status { min-height: 24px; margin-top: 8px; color: var(--quiet); font-size: 15px; line-height: 24px; overflow-wrap: anywhere; }
 #status.strong { color: var(--text); }
-
-/* Between rounds: the outcome and the secret answer cover the prompt and the field for 1.8 seconds.
-   The field keeps its focus underneath, so a phone keyboard stays open. */
-#stage { position: relative; }
-#reveal { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; background: var(--canvas); opacity: 0; visibility: hidden; }
-#reveal.on { opacity: 1; visibility: visible; animation: fade .2s var(--ease); }
-#reveal.on > * { animation: enter .45s var(--ease) both; }
-#reveal.on #secret { animation: land .5s var(--ease) .12s both; }
-#reveal.leaving > * { opacity: 0; transform: translateY(-10px); animation: none; transition: opacity .18s var(--ease), transform .18s var(--ease); }
-@keyframes fade { from { opacity: 0; } }
-@keyframes land { from { opacity: 0; transform: scale(.86); } }
-#verdict { font-size: 17px; font-weight: 700; }
-#secret { font-size: min(44px, calc(118vw / var(--n, 8))); font-weight: 800; line-height: 1.2; letter-spacing: -.02em; }
-#reveal.hit #verdict, #reveal.hit #secret { color: var(--ember); }
+.cleared #status { color: var(--teal); font-weight: 650; }
 
 /* A-Z tracker. It shows state only; it is not a keyboard. */
-#strip { display: grid; grid-template-columns: repeat(13, 1fr); max-width: 380px; margin: 14px auto 0; }
-#strip li { height: 26px; font-size: 13px; font-weight: 700; line-height: 26px; }
+#strip { display: grid; grid-template-columns: repeat(13, 1fr); max-width: 400px; margin: 14px auto 0; }
+#strip li { height: 26px; font-size: 14px; font-weight: 750; line-height: 26px; }
 #strip b { position: relative; display: inline-block; font-weight: inherit; transition: opacity .45s var(--ease); }
-#strip b::after { content: ""; position: absolute; inset: calc(50% - 1px) -4px auto; height: 2px; background: currentColor; transform: scaleX(0); transform-origin: 0 50%; transition: transform .45s var(--ease); }
-#strip .used { color: var(--ember); }
-#strip .burned b { opacity: .22; }
-#strip .burned b::after { transform: none; }
-#strip .flash { color: var(--ember); }
+#strip b::after { content: ""; position: absolute; inset: calc(50% - 1px) -4px auto; height: 2px; background: currentColor; transform: scaleX(0) rotate(-14deg); transition: transform .45s var(--ease); }
+#strip .used { color: var(--brass-lit); }
+#strip .burned { color: var(--rust); }
+#strip .burned b { opacity: .35; }
+#strip .burned b::after { transform: rotate(-14deg); }
+#strip .flash { color: var(--rust-hot); }
 #strip .flash b { animation: flash .9s var(--ease); }
-@keyframes flash { 0%, 55% { opacity: 1; transform: scale(1.5); } 100% { opacity: .22; transform: none; } }
+@keyframes flash { 0%, 55% { opacity: 1; transform: scale(1.5); } 100% { opacity: .35; transform: none; } }
 
 .actions { display: flex; justify-content: center; gap: clamp(16px, 6vw, 36px); margin-top: 10px; }
 
 /* ---------- End screen ---------- */
 #summary { padding: clamp(28px, 8vh, 80px) 0 64px; }
-.quiet { color: var(--quiet); font-size: 15px; }
 .score { text-align: center; }
 .score h1 { font-size: 20px; font-weight: 700; letter-spacing: -.01em; }
-.score b { display: block; font-size: 72px; font-weight: 800; line-height: 1.1; letter-spacing: -.05em; }
-#rounds { display: grid; gap: 30px; margin: 44px 0; }
-#rounds li { animation: enter .5s var(--ease) both; animation-delay: calc(var(--i) * 70ms + 80ms); }
-.row { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; font-size: 22px; font-weight: 750; line-height: 1.35; letter-spacing: -.01em; overflow-wrap: anywhere; }
-.row .none { color: var(--quiet); font-weight: 500; }
-.plus { flex: none; color: var(--ember); }
+.score b { display: block; font-size: 76px; font-weight: 850; line-height: 1.1; letter-spacing: -.05em; }
+.score .ingots { max-width: 300px; margin: 14px auto 16px; }
+.score .ingots li { height: 12px; }
 #next { font-variant-numeric: tabular-nums; }
+#rounds { display: grid; gap: 30px; margin: 44px 0; }
+#rounds li { animation: rise .5s var(--ease) both; animation-delay: calc(var(--i) * 70ms + 80ms); }
+.row { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; font-size: 22px; font-weight: 750; line-height: 1.35; letter-spacing: -.01em; overflow-wrap: anywhere; }
+.row span { color: var(--teal); }
+.row .none { color: var(--quiet); font-weight: 500; }
 .secret b { color: var(--text); }
-.hit .secret b { color: var(--ember); }
+.hit .row span, .hit .secret b, .score.lit b { background: var(--temper); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .finish { display: grid; justify-items: center; gap: 10px; text-align: center; }
 .finish .actions { margin-top: 0; }
 #blocked { display: grid; gap: 8px; width: 100%; }
-textarea { width: 100%; padding: 12px; border: 0; border-radius: 8px; background: var(--faint); font-size: 16px; }
+textarea { width: 100%; padding: 12px; border: 0; border-radius: 7px; background: var(--iron); font-size: 16px; }
 
 /* From 640px there is no phone keyboard to make room for */
 @media (min-width: 640px) {
   #game { padding: 28px 0 48px; }
   .top { min-height: 48px; }
-  .wordmark { font-size: 20px; }
-  #round { font-size: 17px; }
+  .wordmark { font-size: 21px; }
+  #round { font-size: 16px; }
+  .ingots li { height: 11px; }
   #prompt { min-height: 230px; padding: 56px 0 44px; }
   #status { margin-top: 14px; }
   #strip { margin-top: 32px; }
@@ -146,27 +170,31 @@ textarea { width: 100%; padding: 12px; border: 0; border-radius: 8px; background
 
     <main class="screen" id="intro" hidden>
       <h1>CINDER</h1>
-      <ol>
+      <ol class="ingots" aria-hidden="true">
+        <li style="--fill:#F3C65F"></li><li style="--fill:#E5A93C"></li><li style="--fill:#C27A3A"></li><li style="--fill:#9A4E3B"></li><li style="--fill:#434B58"></li>
+      </ol>
+      <ol class="rules">
         <li>Five prompts, 25 seconds each.</li>
         <li>Every letter you use burns.</li>
-        <li>Find the secret Perfect Forge for +1.</li>
+        <li>Each prompt hides one Perfect Forge.</li>
       </ol>
-      <button type="button" class="pill" id="begin"></button>
+      <button type="button" class="plate"><span id="begin"></span></button>
       <p class="quiet" id="edition"></p>
       <button type="button" class="plain" id="practice">Practice Mode</button>
     </main>
 
     <main class="screen" id="game" hidden>
       <div class="top"><span class="wordmark">CINDER</span><span id="round"></span></div>
-      <div class="time" id="clock" role="timer" aria-label="25 seconds per prompt"><div id="fill"></div></div>
+      <ol class="ingots" id="progress" aria-hidden="true"><li></li><li></li><li></li><li></li><li></li></ol>
+      <div class="time" role="timer" aria-label="25 seconds per prompt"><div id="fill"></div></div>
       <div id="stage">
         <h2 id="prompt"></h2>
         <form id="form" autocomplete="off">
+          <div class="wash"></div>
           <input id="answer" type="text" placeholder="Type one word" aria-label="Your answer, one word" maxlength="20"
             autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" data-1p-ignore data-lpignore="true">
         </form>
         <p id="status" role="status"></p>
-        <div id="reveal" role="status"><p id="verdict"></p><p class="quiet" id="lead"></p><p id="secret"></p></div>
       </div>
       <ol id="strip" aria-label="Letters"></ol>
       <div class="actions">
@@ -177,14 +205,15 @@ textarea { width: 100%; padding: 12px; border: 0; border-radius: 8px; background
     </main>
 
     <main class="screen" id="summary" hidden>
-      <div class="score">
+      <div class="score" id="score">
         <h1><b id="tally"></b>Perfect Forge</h1>
+        <ol class="ingots" id="recap" aria-hidden="true"><li></li><li></li><li></li><li></li><li></li></ol>
         <p class="quiet" id="record"></p>
         <p class="quiet" id="next"></p>
       </div>
       <ol id="rounds"></ol>
       <div class="finish">
-        <button type="button" class="pill" id="share">Share Results</button>
+        <button type="button" class="plate"><span id="share">Share Results</span></button>
         <div class="actions">
           <button type="button" class="plain" id="again"></button>
           <button type="button" class="plain" id="home">Today’s Run</button>
@@ -406,7 +435,7 @@ const SETS = [
 const ROUNDS = 5;
 const ROUND_MS = 25000;
 const MAX_WORD = 20;
-const REVEAL_MS = 1800;            // how long the secret answer shows between rounds
+const CONFIRM_MS = 350;            // the flash or fade before the next prompt slides in
 const FIRST_DAY = '2026-12-28';   // the date of Daily Run #1
 const DAY_MS = 86400000;
 
@@ -596,8 +625,7 @@ function startRound() {
   notice = null;
   save();
   $('answer').value = '';
-  $('reveal').classList.remove('on', 'leaving');
-  replay($('prompt'), 'leaving');
+  replay($('stage'), 'leaving');
   drawGame();
   runClock();
 }
@@ -610,16 +638,16 @@ function addRound(result) {
   notice = null;
 }
 
-/* Ends the round, shows the outcome briefly, then moves on. */
+/* Ends the round: a quick flash or fade, then straight on. It never says whether the answer was the
+   Perfect Forge. That waits for the summary. */
 function endRound(result) {
   clearTimers();
   addRound(result);
   save();
   drawGame();
-  replay($('reveal'), 'on', true);
   if (run.rounds.length < ROUNDS) {
-    later(() => $('reveal').classList.add('leaving'), REVEAL_MS - 180);
-    later(startRound, REVEAL_MS);
+    later(() => $('stage').classList.add('leaving'), CONFIRM_MS - 120);
+    later(startRound, CONFIRM_MS);
     return;
   }
   later(() => {
@@ -628,7 +656,7 @@ function endRound(result) {
     if (run.mode === 'daily') recordDaily();
     $('answer').blur(); // puts the phone keyboard away
     show('summary');
-  }, REVEAL_MS);
+  }, CONFIRM_MS);
 }
 
 /* Reads the text field. The browser owns what is typed; the value is rewritten only when something has to
@@ -771,18 +799,17 @@ function drawGame() {
   $('leave').hidden = run.mode === 'daily';
   setText('round', `Round ${Math.min(ROUNDS, run.rounds.length + (last ? 0 : 1))} of ${ROUNDS}`);
   setText('prompt', question.prompt);
-  if (last) {
-    const hit = last.result === 'perfect';
-    $('answer').value = last.word;
-    $('reveal').classList.toggle('hit', hit);
-    setText('verdict', hit ? 'Perfect Forge +1' : OUTCOME[last.result]);
-    setText('lead', hit ? 'You found it' : 'The Perfect Forge was');
-    setText('secret', question.secret);
-    $('secret').style.setProperty('--n', question.secret.length);
-  }
+  const accepted = last && last.word;
+  $('stage').classList.toggle('cleared', !!accepted);
+  $('stage').classList.toggle('missed', !!last && !accepted);
+  if (accepted) $('answer').value = last.word;
+  // During play every accepted answer is teal, so the bar can't give a Perfect Forge away.
+  drawIngots('progress', (r) => (r.word ? 'cleared' : 'missed'));
+  if (playing) $('progress').children[run.rounds.length].className = 'now';
 
   let status = '';
-  if (notice) status = notice.text;
+  if (last) status = accepted ? 'Cleared' : OUTCOME[last.result];
+  else if (notice) status = notice.text;
   else if (playing && !hasPlayableAnswer(question, run.burned)) status = 'No accepted answer fits your letters' + (run.resetRound ? '' : '. Try a reset');
   setText('status', status);
   $('status').classList.toggle('strong', !!notice);
@@ -798,9 +825,15 @@ function drawGame() {
   }
 }
 
+function drawIngots(id, kind) {
+  [...$(id).children].forEach((bar, i) => { bar.className = run.rounds[i] ? kind(run.rounds[i]) : ''; });
+}
+
 function drawSummary() {
   const daily = run.mode === 'daily', streak = currentStreak();
   setText('tally', `${forgeCount()} / ${ROUNDS}`);
+  $('score').classList.toggle('lit', forgeCount() > 0);
+  drawIngots('recap', (r) => (r.result === 'perfect' ? 'perfect' : r.word ? 'cleared' : 'missed'));
   setText('record', daily ? `Streak ${streak}, best ${stats.bestStreak}` : title());
   setText('share', 'Share Results');
   setText('again', daily ? 'Practice Mode' : 'Another Practice Run');
@@ -811,7 +844,7 @@ function drawSummary() {
     const question = QUESTIONS.get(round.id), hit = round.result === 'perfect';
     const row = make('li', hit ? 'hit' : '',
       make('p', 'quiet', question.prompt),
-      make('div', 'row', make('span', round.word ? '' : 'none', round.word || OUTCOME[round.result]), ...(hit ? [make('span', 'plus', '+1')] : [])),
+      make('div', 'row', make('span', round.word ? '' : 'none', round.word || OUTCOME[round.result]), ...(hit ? [make('span', '', '+1')] : [])),
       make('p', 'quiet secret', 'Perfect Forge: ', make('b', '', question.secret + '.'), ' ' + question.note));
     row.style.setProperty('--i', i);
     return row;
