@@ -2,194 +2,200 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
-<meta name="theme-color" content="#FAF9F6">
-<meta name="description" content="Five obscure prompts, 25 seconds each. Every letter you use burns for the rest of the run.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#292A2D">
+<meta name="description" content="A daily word game that descends to the Earth's core. Five prompts, 25 seconds each, and every letter you use burns.">
 <title>CINDER</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%2318181B'/%3E%3Cpath d='M22 11.5a7.5 7.5 0 1 0 0 9' fill='none' stroke='%23FAF9F6' stroke-width='4'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23151110'/%3E%3Cpath d='M6 8h20M9 15h14M12 22h8' stroke='%23ECE6DD' stroke-width='3'/%3E%3Cpath d='M15 28h2' stroke='%23F2962E' stroke-width='3'/%3E%3C/svg%3E">
 <style>
 :root {
-  color-scheme: light;
-  --paper: #FAF9F6; --white: #FFFFFF; --ink: #18181B;
-  --soft: #52525B; --muted: #A1A1AA; --line: #D4D4D8; --flat: #F4F4F5;
-  --blue: #1D4ED8;   /* timer, focused input */
-  --green: #15803D;  /* cleared rounds, Perfect Forge hits */
-  --red: #B91C1C;    /* burned letters, invalid guesses */
-  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  color-scheme: dark;
+  --text: #ECE6DD; --soft: #B3AAA0; --faint: #8F867D;
+  --amber: #F2962E;  /* live timer, caret, input line, Perfect Forge hits */
+  --steel: #86AECB;  /* cleared rounds */
+  --rust: #B0644A;   /* burned letters */
+  --red: #F0503A;    /* last five seconds, refused guesses */
+  --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  --lock: cubic-bezier(.16, 1, .3, 1);    /* arrives fast, seats firmly */
+  --haul: cubic-bezier(.65, 0, .12, 1);   /* heavy load: slow to start, hard stop */
 }
 * { box-sizing: border-box; margin: 0; min-width: 0; }
-html { background: var(--paper); }
-body { overflow-x: clip; background: var(--paper); color: var(--ink); font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; -webkit-tap-highlight-color: transparent; }
+html { background: #292A2D; }
+body { overflow-x: clip; color: var(--text); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; }
 button, input, textarea { font: inherit; color: inherit; }
 button { padding: 0; border: 0; background: none; cursor: pointer; touch-action: manipulation; }
 ol { padding: 0; list-style: none; }
-:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
 [hidden] { display: none !important; }
-.soft { color: var(--soft); font-size: 15px; }
+.mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
 
-/* ---------- Page: the game between two invisible ad rails ---------- */
-.page { display: grid; grid-template-columns: minmax(0, 500px); justify-content: center; }
+/* ---------- The ground: one tall drawing behind everything, hauled upward as the run goes down ---------- */
+#earth { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+#earth svg { position: absolute; top: 0; left: 0; display: block; will-change: transform; transition: transform .8s var(--haul); }
+
+/* ---------- Page: the game between two invisible ad columns ---------- */
+.page { display: grid; grid-template-columns: minmax(0, 560px); justify-content: center; }
 .column { display: grid; align-items: start; padding: 0 16px; }
 .rail { display: none; }
 @media (min-width: 1024px) {
-  .page { grid-template-columns: 160px minmax(0, 500px) 160px; justify-content: space-between; padding: 0 24px; }
+  .page { grid-template-columns: 160px minmax(0, 560px) 160px; justify-content: space-between; padding: 0 24px; }
   .column { padding: 0; }
   .rail { position: sticky; top: 24px; display: block; width: 160px; height: 600px; margin-top: 24px; overflow: hidden; }
 }
 
-/* ---------- Screens share one cell, so the old one fades out while the new one fades in ---------- */
-.screen { grid-area: 1 / 1; animation: appear .3s var(--ease) both; }
-.screen.leaving { opacity: 0; animation: none; pointer-events: none; transition: opacity .16s var(--ease); }
-@keyframes appear { from { opacity: 0; transform: translateY(8px); } }
+/* ---------- Screens share one cell. Leaving screens go up, because the player is going down. ---------- */
+.screen { grid-area: 1 / 1; animation: rise .5s var(--lock) .12s both; }
+.screen.leaving { opacity: 0; transform: translateY(-48px); animation: none; pointer-events: none; transition: opacity .2s linear, transform .3s cubic-bezier(.6, 0, .9, .4); }
+@keyframes rise { from { opacity: 0; transform: translateY(40px); } }
 
 /* ---------- Buttons ---------- */
-.btn { min-height: 44px; padding: 0 18px; border: 1.5px solid var(--ink); border-radius: 4px; background: var(--white); font-size: 15px; font-weight: 600; white-space: nowrap; }
-.btn:enabled:hover { background: var(--flat); }
-.btn:enabled:active { transform: translateY(1px); }
-.btn:disabled { border-color: var(--line); background: none; color: var(--muted); cursor: default; }
-.btn.main { min-height: 52px; padding: 0 32px; background: var(--ink); color: var(--paper); font-size: 17px; }
-.btn.main:enabled:hover { background: #3F3F46; }
-.link { min-height: 44px; font-size: 15px; text-decoration: underline; text-underline-offset: 3px; }
+.main { min-height: 56px; padding: 0 36px; border-radius: 2px; background: var(--text); color: #171311; font-size: 18px; font-weight: 700; }
+.main:hover { background: #FFFFFF; }
+.main:active { transform: translateY(2px); }
+.quiet { min-height: 44px; padding: 0 4px; color: var(--soft); font-size: 15px; white-space: nowrap; }
+.quiet:enabled:hover { color: var(--text); text-decoration: underline; text-underline-offset: 4px; }
+.quiet:disabled { color: #6F6861; cursor: default; }
 
-/* ---------- Five segments for five rounds ---------- */
-.segments { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
-.segments li { height: 6px; background: var(--line); }
-.segments .now { background: var(--ink); }
-.segments .cleared, .segments .perfect { background: var(--green); }
-.segments .missed { background: var(--muted); }
-
-/* ---------- Intro ---------- */
-#intro { display: flex; flex-direction: column; align-items: center; min-height: 100vh; min-height: 100svh; padding: clamp(56px, 22vh, 210px) 0 20px; text-align: center; }
-#intro h1 { font-size: clamp(56px, 17vw, 88px); font-weight: 800; line-height: 1; letter-spacing: -.02em; }
-.rules { margin: 24px 0 32px; font-size: 17px; line-height: 1.8; }
-#edition { margin-top: 10px; }
-/* First load only: each line rises in turn. Everything is clickable from the first frame. */
-#intro.boot { animation: none; }
-#intro.boot > * { animation: boot .35s var(--ease) both; }
-#intro.boot > :nth-child(2) { animation-delay: 60ms; }
-#intro.boot > :nth-child(3) { animation-delay: 120ms; }
-#intro.boot > :nth-child(4) { animation-delay: 180ms; }
-#intro.boot > :nth-child(5) { animation-delay: 240ms; }
-@keyframes boot { from { opacity: 0; transform: translateY(12px); } }
+/* ---------- Intro: the title stands on the ground line ---------- */
+#intro { display: flex; flex-direction: column; align-items: center; min-height: 100vh; min-height: 100svh; padding: clamp(56px, 19vh, 200px) 0 calc(12px + env(safe-area-inset-bottom)); text-align: center; }
+#intro h1 { font-size: clamp(76px, 24vw, 148px); font-weight: 900; line-height: .74; letter-spacing: -.055em; margin-left: -.055em; }
+#edition { margin-top: 52px; color: var(--soft); font-size: 14px; }
+.rules { margin: 20px 0 34px; font-size: 18px; line-height: 1.75; }
 #practice { margin-top: auto; }
+#intro.boot { animation: none; }
+#intro.boot > * { animation: boot .55s var(--lock) both; }
+#intro.boot > :nth-child(2) { animation-delay: .14s; }
+#intro.boot > :nth-child(3) { animation-delay: .26s; }
+#intro.boot > :nth-child(4) { animation-delay: .38s; }
+#intro.boot > :nth-child(5) { animation-delay: .5s; }
+@keyframes boot { from { opacity: 0; transform: translateY(24px); } }
 
 /* ---------- Game ---------- */
-#game { padding: 6px 0 20px; text-align: center; }
-.top { display: flex; align-items: center; justify-content: space-between; min-height: 34px; }
-.logo { font-size: 19px; font-weight: 800; letter-spacing: -.02em; }
-#round { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.time { height: 4px; margin-top: 6px; overflow: hidden; background: var(--line); }
-#fill { height: 100%; background: var(--blue); transform-origin: 0 50%; will-change: transform; }
+#game { position: relative; padding-bottom: 16px; text-align: center; }
+.telemetry { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px; height: 40px; font-size: 14px; white-space: nowrap; }
+#layer { text-align: left; font-weight: 600; }
+#seconds { color: var(--amber); font-size: 15px; }
+#depth { text-align: right; font-size: 13px; letter-spacing: -.03em; color: var(--soft); }
+.time { height: 2px; background: #FFFFFF17; }
+#fill { height: 100%; background: var(--amber); transform-origin: 0 50%; will-change: transform; }
+.urgent #fill { background: var(--red); }
+.urgent #seconds { color: var(--red); }
 
-#stage { animation: next .26s var(--ease) both; }
-#stage.leaving { opacity: 0; transform: translateX(-28px); animation: none; transition: opacity .1s linear, transform .1s linear; }
-@keyframes next { from { opacity: 0; transform: translateX(28px); } }
-#prompt { display: grid; place-items: center; min-height: 84px; padding: 10px 0; font-size: 25px; font-weight: 700; line-height: 1.2; letter-spacing: -.02em; text-wrap: balance; }
-#form { position: relative; width: min(100%, 400px); margin: 0 auto; }
+/* Depth gauge: the five layers at their true spacing between the surface and the core */
+.gauge { position: absolute; top: 58px; bottom: 74px; left: 0; width: 14px; }
+.gauge::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 1px; background: #FFFFFF2E; }
+.gauge li { position: absolute; left: 0; width: 8px; height: 1px; background: #FFFFFF55; transition: transform .3s var(--lock), background .2s linear; transform-origin: 0 50%; }
+.gauge .cleared { height: 3px; background: var(--steel); margin-top: -1px; }
+.gauge .missed { background: #FFFFFF2E; }
+.gauge i { position: absolute; inset: 0 auto 0 0; transition: transform .8s var(--haul); }
+.gauge i::after { content: ""; position: absolute; top: -5px; left: 0; border: 5px solid transparent; border-left: 8px solid var(--amber); }
+
+#stage { padding: 0 24px; animation: arrive .42s var(--lock) both; }
+#stage.leaving { opacity: 0; transform: translateY(-56px); animation: none; transition: opacity .15s linear, transform .17s cubic-bezier(.6, 0, .9, .4); }
+@keyframes arrive { from { opacity: 0; transform: translateY(64px); } }
+#prompt { display: grid; place-items: center; min-height: 96px; padding: 10px 0 4px; font-size: 25px; font-weight: 700; line-height: 1.18; letter-spacing: -.02em; text-wrap: balance; }
+
 /* The real field keeps the caret, selection and phone keyboard, with see-through text. #word draws the same
-   letters on top, one element each, so that every letter can move by itself. The two must share these
-   text settings, or the caret drifts away from the letters. */
-#answer, #word { font-size: calc(24px * min(1, 14 / var(--n, 1))); font-weight: 700; letter-spacing: .02em; font-kerning: none; font-variant-ligatures: none; text-align: center; text-transform: uppercase; }
-#answer { display: block; width: 100%; height: 52px; padding: 0 12px; border: 1.5px solid var(--ink); border-radius: 4px; outline: 0; background: var(--white); color: transparent; -webkit-text-fill-color: transparent; caret-color: var(--blue); appearance: none; }
-#answer::selection { background: #DBEAFE; }
+   letters on top, one element each. The two must share these text settings, or the caret drifts. */
+#form { position: relative; width: min(100%, 420px); margin: 0 auto; }
+#answer, #word { font-size: calc(36px * min(1, 11 / var(--n, 1))); font-weight: 800; letter-spacing: .01em; font-kerning: none; font-variant-ligatures: none; text-align: center; text-transform: uppercase; }
+#answer { display: block; width: 100%; height: 56px; padding: 0 8px; border: 0; border-radius: 0; outline: 0; background: none; color: transparent; -webkit-text-fill-color: transparent; caret-color: var(--amber); appearance: none; }
+#answer::selection { background: #F2962E3D; }
+#answer::placeholder { color: var(--faint); -webkit-text-fill-color: var(--faint); font-size: 20px; font-weight: 400; letter-spacing: 0; text-transform: none; opacity: 1; }
+#form::after { content: ""; position: absolute; inset: auto 0 0; height: 2px; background: var(--faint); }
+#form:focus-within::after { background: var(--amber); }
+/* Letters catch the light of the line underneath them. */
 #word { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; line-height: 1; pointer-events: none; }
-#word span { position: relative; flex: none; }
-#word span::after { content: attr(data-c); position: absolute; inset: 0; color: var(--green); opacity: 0; }
-#word b { display: block; font-weight: inherit; }
-/* Accepted: the wave. Each letter hops, snaps down and turns green, --step after the one before it. */
-.cleared #word span { animation: hop .26s var(--ease) calc(var(--i) * var(--step)) both; }
-.cleared #word span::after { opacity: 1; transition: opacity .12s linear calc(var(--i) * var(--step) + 40ms); }
-.cleared #word b { opacity: 0; transition: opacity .12s linear calc(var(--i) * var(--step) + 40ms); }
-@keyframes hop { 40% { transform: translateY(-6px) scale(1.1, 1.16); } 72% { transform: translateY(1px) scale(1.03, .9); } }
-#answer::placeholder { color: #71717A; -webkit-text-fill-color: #71717A; font-weight: 400; letter-spacing: 0; text-transform: none; opacity: 1; }
-#answer:focus { border-color: var(--blue); outline: 1.5px solid var(--blue); outline-offset: 0; }
-.refused #answer, .refused #answer:focus { border-color: var(--red); outline: 1.5px solid var(--red); }
-.cleared #form #answer { border-color: var(--green); outline: 1.5px solid var(--green); }
-.missed #form, .missed #prompt { opacity: .35; }
-.shake { animation: shake .26s linear; }
-@keyframes shake { 20% { transform: translateX(-6px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(4px); } }
-#status { min-height: 24px; margin-top: 6px; color: var(--soft); font-size: 15px; line-height: 24px; overflow-wrap: anywhere; }
-.invalid #status { color: var(--red); font-weight: 600; }
-.cleared #status { color: var(--green); font-weight: 600; }
+#word span { flex: none; background: linear-gradient(var(--text) 52%, #F4B26B 92%) text; color: transparent; }
+.cleared #word span { background: none; color: var(--steel); }
+.cleared #form::after { background: var(--steel); }
+.cleared.ashen #word { opacity: 0; }
+.refused::after, .refused:focus-within::after { background: var(--red) !important; }
+.missed #form, .missed #prompt { opacity: .3; }
+.shake { animation: shake .2s linear; }
+@keyframes shake { 15%, 45%, 75% { transform: translateX(-5px); } 30%, 60%, 90% { transform: translateX(5px); } }
+#ash { position: absolute; top: 0; left: 0; z-index: 1; pointer-events: none; }
+#status { min-height: 24px; margin-top: 6px; color: var(--soft); font-size: 15px; line-height: 24px; }
+.invalid #status { color: #FF7A66; }
+.cleared #status { color: var(--steel); }
 
-/* A-Z tracker: flat stamp tiles. It shows state only; it is not a keyboard. Tiles are 28px wide where there is room. */
-#strip { display: grid; grid-template-columns: repeat(13, minmax(0, 28px)); justify-content: center; gap: 3px; margin-top: 8px; }
-#strip li { position: relative; display: grid; place-items: center; height: 32px; border: 1px solid var(--line); border-radius: 2px; background: var(--white); font-size: 15px; font-weight: 600; line-height: 1; }
-#strip b { font-weight: inherit; }
-#strip li::before { content: attr(data-c); position: absolute; inset: -1px; display: grid; place-items: center; border-radius: 2px; background: var(--flat); color: var(--muted); opacity: 0; transition: opacity .16s linear var(--wait, 0ms); }
-#strip li::after { content: ""; position: absolute; top: calc(50% - .75px); left: -2px; right: -2px; height: 1.5px; background: var(--red); transform: rotate(-49deg) scaleX(0); transition: transform .24s var(--ease) var(--wait, 0ms); }
-#strip .used { border-color: var(--ink); background: var(--ink); color: var(--white); }
-#strip .burned::before { opacity: 1; }
-#strip .burned::after { transform: rotate(-49deg) scaleX(1); }
-#strip .pulse { animation: pulse .26s var(--ease) var(--wait) both; }
-@keyframes pulse { 45% { transform: scale(.9); } }
-#strip .flash::before { background: var(--red); color: var(--white); }
+/* A-Z tracker: shows state only; it is not a keyboard */
+#strip { display: grid; grid-template-columns: repeat(13, minmax(0, 24px)); justify-content: center; margin-top: 6px; font-size: 16px; }
+#strip li { position: relative; height: 27px; color: var(--soft); line-height: 27px; transition: transform .16s var(--lock), color .16s linear; }
+#strip li::after { content: ""; position: absolute; top: 12px; left: 4px; right: 4px; height: 2px; background: var(--rust); transform: scaleX(0); transform-origin: 0 50%; }
+#strip .used { color: #FFFFFF; font-weight: 700; }
+#strip .burned { color: #8A5443; font-weight: 400; transform: translateY(2px); }
+#strip .burned::after { transform: scaleX(1); transition: transform .18s var(--lock); }
+#strip .used.burned, #strip .used.burned::after { transition-delay: .14s; }
+#strip .flash { color: #FF7A66; }
+.actions { display: flex; justify-content: center; gap: 28px; margin-top: 4px; }
 
-.actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 12px; }
-#game .actions { flex-wrap: nowrap; }
-@media (max-width: 420px) { #game .btn { padding: 0 11px; font-size: 14px; } }
-
-/* ---------- End screen ---------- */
-#summary { padding: clamp(28px, 7vh, 72px) 0 64px; }
-.score { text-align: center; }
-.score h1 { font-size: 18px; font-weight: 600; }
-.score h1 b { display: block; font-size: 72px; font-weight: 800; line-height: 1.1; letter-spacing: -.02em; }
-.score .segments { max-width: 280px; margin: 12px auto 14px; }
-.score .segments li { height: 10px; }
-/* On the summary a hit is solid green and a plain clear is a green outline */
-.score .cleared { border: 1.5px solid var(--green); background: none; }
-#next { font-variant-numeric: tabular-nums; }
-#rounds { margin: 36px 0 28px; border-top: 1.5px solid var(--ink); }
-#rounds li { padding: 16px 0; border-bottom: 1px solid var(--line); }
-.row { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; font-size: 21px; font-weight: 700; line-height: 1.4; overflow-wrap: anywhere; }
-.row .none { color: #71717A; font-weight: 400; }
-.secret b { color: var(--ink); }
-.hit .row, .hit .secret b { color: var(--green); }
-.finish { display: grid; justify-items: center; gap: 4px; text-align: center; }
-.finish .actions { gap: 24px; }
+/* ---------- Summary ---------- */
+#summary { padding: clamp(32px, 8vh, 84px) 0 72px; }
+.score { display: flex; justify-content: center; gap: clamp(36px, 12vw, 72px); }
+.score p { font-size: 15px; color: var(--soft); }
+.score b { display: block; color: var(--text); font-size: clamp(56px, 17vw, 80px); font-weight: 800; line-height: 1; letter-spacing: -.045em; white-space: nowrap; }
+.score small { font-size: .5em; font-weight: 600; letter-spacing: 0; color: var(--soft); }
+.when { margin-top: 26px; text-align: center; font-size: 14px; color: var(--soft); }
+#rounds { position: relative; margin: 44px 0 36px; }
+#rounds::before { content: ""; position: absolute; top: 10px; bottom: 0; left: 0; width: 1px; background: #FFFFFF2E; }
+#rounds li { position: relative; padding: 0 0 34px 28px; }
+#rounds li::before { content: ""; position: absolute; top: 9px; left: 0; width: 16px; height: 3px; background: #FFFFFF4D; }
+#rounds .cleared::before { background: var(--steel); }
+#rounds .perfect::before { background: var(--amber); }
+.place { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; line-height: 21px; color: var(--soft); }
+.asked { margin-top: 6px; color: var(--soft); }
+.guess { font-size: 24px; font-weight: 800; line-height: 1.35; letter-spacing: -.01em; overflow-wrap: anywhere; color: var(--steel); }
+.missed .guess { color: var(--faint); font-weight: 400; }
+.perfect .guess { color: var(--amber); }
+.secret b { color: var(--text); }
+.secret span { color: var(--soft); }
+.finish { display: grid; justify-items: center; gap: 12px; text-align: center; }
 #blocked { display: grid; gap: 8px; width: 100%; }
-textarea { width: 100%; padding: 12px; border: 1.5px solid var(--ink); border-radius: 4px; background: var(--white); font-size: 16px; }
+textarea { width: 100%; padding: 12px; border: 1px solid var(--faint); background: #0B0605; font-size: 16px; }
 
 /* From 640px there is no phone keyboard to make room for */
 @media (min-width: 640px) {
-  #game { padding: 28px 0 48px; }
-  .top { min-height: 44px; }
-  .logo { font-size: 22px; }
-  #round { font-size: 16px; }
-  #prompt { min-height: 210px; padding: 52px 0 36px; font-size: 30px; }
-  #answer { height: 58px; }
-  #status { margin-top: 10px; }
-  #strip { gap: 6px; margin-top: 24px; }
-  .actions { margin-top: 28px; }
-  .finish .actions { margin-top: 8px; }
+  .telemetry { height: 64px; padding-top: 12px; font-size: 16px; }
+  #seconds { font-size: 18px; } #depth { font-size: 15px; }
+  .gauge { top: 96px; bottom: 96px; }
+  #prompt { min-height: 250px; padding: 64px 0 40px; font-size: 36px; }
+  #answer { height: 74px; }
+  #answer, #word { font-size: calc(50px * min(1, 10 / var(--n, 1))); }
+  #answer::placeholder { font-size: 24px; }
+  #status { margin-top: 12px; }
+  #strip { grid-template-columns: repeat(26, 18px); margin-top: 28px; font-size: 17px; }
+  #strip li::after { left: 1px; right: 1px; }
+  .actions { margin-top: 24px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
 </head>
 <body>
+<div id="earth" aria-hidden="true"></div>
 <div class="page">
 
-  <!-- LEFT AD RAIL, 160 x 600. Invisible until you paste ad code inside. Shown at 1024px and wider. -->
+  <!-- LEFT AD COLUMN, 160 x 600. Invisible until you paste ad code inside. Shown at 1024px and wider. -->
   <aside class="rail" data-ad-slot="left-rail"></aside>
 
   <div class="column">
 
     <main class="screen" id="intro" hidden>
       <h1>CINDER</h1>
-      <p class="soft" id="edition"></p>
+      <p class="mono" id="edition"></p>
       <ol class="rules">
-        <li>Five prompts, 25 seconds each.</li>
+        <li>Five layers down, 25 seconds each.</li>
         <li>Every letter you use burns.</li>
         <li>Each prompt hides one Perfect Forge.</li>
       </ol>
-      <button type="button" class="btn main" id="begin"></button>
-      <button type="button" class="link" id="practice">Practice Mode</button>
+      <button type="button" class="main" id="begin"></button>
+      <button type="button" class="quiet" id="practice">Practice Run</button>
     </main>
 
     <main class="screen" id="game" hidden>
-      <div class="top"><span class="logo">CINDER</span><span id="round"></span></div>
-      <ol class="segments" id="progress" aria-hidden="true"><li></li><li></li><li></li><li></li><li></li></ol>
+      <div class="telemetry"><span id="layer"></span><span class="mono" id="seconds" aria-hidden="true"></span><span class="mono" id="depth"></span></div>
       <div class="time" role="timer" aria-label="25 seconds per prompt"><div id="fill"></div></div>
+      <ol class="gauge" id="gauge" aria-hidden="true"><li></li><li></li><li></li><li></li><li></li><i id="marker"></i></ol>
       <div id="stage">
         <h2 id="prompt"></h2>
         <form id="form" autocomplete="off">
@@ -199,43 +205,42 @@ textarea { width: 100%; padding: 12px; border: 1.5px solid var(--ink); border-ra
         </form>
         <p id="status" role="status"></p>
       </div>
-      <ol id="strip" aria-label="Letters"></ol>
+      <canvas id="ash" aria-hidden="true"></canvas>
+      <ol class="mono" id="strip" aria-label="Letters"></ol>
       <div class="actions">
-        <button type="button" class="btn" id="reset">Reset Letters (1 Left)</button>
-        <button type="button" class="btn" id="skip">Skip</button>
-        <button type="button" class="btn" id="leave">Exit</button>
+        <button type="button" class="quiet" id="reset">Reset Letters (1 Left)</button>
+        <button type="button" class="quiet" id="skip">Skip</button>
+        <button type="button" class="quiet" id="leave">Exit</button>
       </div>
     </main>
 
     <main class="screen" id="summary" hidden>
-      <div class="score" id="score">
-        <h1><b id="tally"></b>Perfect Forge</h1>
-        <ol class="segments" id="recap" aria-hidden="true"><li></li><li></li><li></li><li></li><li></li></ol>
-        <p class="soft" id="record"></p>
-        <p class="soft" id="next"></p>
+      <div class="score">
+        <p><b id="tally"></b>Perfect Forges</p>
+        <p><b id="cleared"></b>Rounds Cleared</p>
       </div>
+      <p class="when"><span id="record"></span><br><span class="mono" id="next"></span></p>
       <ol id="rounds"></ol>
       <div class="finish">
-        <button type="button" class="btn main" id="share">Share Results</button>
+        <button type="button" class="main" id="share">Share Results</button>
         <div class="actions">
-          <button type="button" class="link" id="again"></button>
-          <button type="button" class="link" id="home">Today’s Run</button>
+          <button type="button" class="quiet" id="again"></button>
+          <button type="button" class="quiet" id="home">Today’s Run</button>
         </div>
-        <label class="soft" id="blocked" hidden>Copying was blocked. Select the text here:
-          <textarea id="share-text" rows="5" readonly></textarea></label>
+        <label id="blocked" hidden>Copying was blocked. Select the text here:
+          <textarea id="share-text" rows="6" readonly></textarea></label>
       </div>
     </main>
 
     <noscript><p>CINDER needs JavaScript to run.</p></noscript>
   </div>
 
-  <!-- RIGHT AD RAIL, 160 x 600. Invisible until you paste ad code inside. Shown at 1024px and wider. -->
+  <!-- RIGHT AD COLUMN, 160 x 600. Invisible until you paste ad code inside. Shown at 1024px and wider. -->
   <aside class="rail" data-ad-slot="right-rail"></aside>
 
 </div>
 <script>
 'use strict';
-
 /* ==================== Questions ====================
    Five sets of five. Every set can be answered on 26 letters without a reset.
    perfectForge: the secret answer first, then any other spellings that also count as it.
@@ -445,10 +450,10 @@ const ROUNDS = 5;
 const ROUND_MS = 25000;
 const MAX_WORD = 20;
 const FADE_MS = 300;               // a skipped or missed round dims for this long
-const WAVE_STEP = 45;              // delay between letters in the wave
-const WAVE_LETTER = 260;           // how long each letter moves
-const WAVE_MAX = 500;              // long words close the gaps so that the whole wave stays under this
-const SLIDE_MS = 100;              // the old prompt sliding out
+const FLASH_MS = 140;              // an accepted word turns steel blue for this long, then comes apart
+const ASH_MS = 430;                // from Enter until the old prompt leaves
+const SLIDE_MS = 170;              // the old prompt going up
+const URGENT_MS = 5000;
 const FIRST_DAY = '2026-12-28';   // the date of Daily Run #1
 const DAY_MS = 86400000;
 
@@ -670,9 +675,7 @@ function addRound(result) {
   notice = null;
 }
 
-const waveStep = (word) => Math.min(WAVE_STEP, (WAVE_MAX - WAVE_LETTER) / Math.max(1, word.length - 1));
-
-/* Ends the round: the letter wave or a dim, then straight on. It never says whether the answer was the
+/* Ends the round: the word burns away, or the prompt dims, then straight down to the next layer. It never says whether the answer was the
    Perfect Forge. That waits for the summary. */
 function endRound(result) {
   clearTimers();
@@ -684,12 +687,11 @@ function endRound(result) {
     const end = word.length;
     $('answer').setSelectionRange(end, end);
     $('form').classList.remove('shake', 'refused');
-    $('word').style.setProperty('--step', `${waveStep(word)}ms`);
-    uniqueLetters(word).forEach((c) => replay(TILES.get(c), 'pulse', true));
+    if (!calm()) later(() => { burnToAsh(); $('stage').classList.add('ashen'); }, FLASH_MS);
   }
-  const hold = word && !calm() ? waveStep(word) * (word.length - 1) + WAVE_LETTER : FADE_MS;
+  const hold = word && !calm() ? ASH_MS : FADE_MS;
   if (run.rounds.length < ROUNDS) {
-    later(() => $('stage').classList.add('leaving'), hold);
+    later(() => { $('stage').classList.add('leaving'); descend(run.rounds.length + 1); }, hold);
     later(startRound, hold + SLIDE_MS);
     return;
   }
@@ -699,7 +701,7 @@ function endRound(result) {
     if (run.mode === 'daily') recordDaily();
     $('answer').blur(); // puts the phone keyboard away
     show('summary');
-  }, hold);
+  }, hold + (word ? 200 : 0));
 }
 
 /* Reads the text field. The browser owns what is typed; the value is rewritten only when something has to
@@ -717,7 +719,7 @@ function onType() {
   if (word !== field.value.toUpperCase()) field.value = word;
   run.word = word;
   // The burned notice stays up for a moment, so that fast typing doesn't wipe it straight away.
-  if (blocked.length) notice = { text: `${blocked.join(', ')} ${blocked.length > 1 ? 'are' : 'is'} burned`, invalid: true, until: Date.now() + 1500 };
+  if (blocked.length) notice = { text: `Letter${blocked.length > 1 ? 's' : ''} ${blocked.map((c) => `‘${c}’`).join(', ')} burned`, invalid: true, until: Date.now() + 1500 };
   else if (!(notice?.until > Date.now())) notice = null;
   save();
   drawGame();
@@ -733,7 +735,7 @@ function submit() {
   const result = judge(question, word);
   if (result) return endRound(result);
   const close = isNearMiss(question, word);
-  refuse(`${word} not accepted` + (close ? '. Check the spelling' : ''), close);
+  refuse('Not accepted' + (close ? '. Check the spelling' : ''), close);
 }
 
 /* A wrong guess shakes and stays put. It is left selected, so the next letter typed replaces it and
@@ -794,11 +796,10 @@ function drawWord() {
   letters.forEach((c, i) => {
     let node = box.children[i];
     if (!node) {
-      node = make('span', '', make('b'));
-      node.style.setProperty('--i', i);
+      node = make('span');
       box.append(node);
     }
-    if (node.dataset.c !== c) { node.dataset.c = c; node.firstChild.textContent = c; }
+    if (node.textContent !== c) node.textContent = c;
   });
   while (box.children.length > letters.length) box.lastChild.remove();
   $('form').style.setProperty('--n', Math.max(1, letters.length));
@@ -819,6 +820,8 @@ function show(name) {
   next.inert = false;
   next.hidden = false;
   scrollTo(0, 0);
+  drawEarth();
+  descend(name === 'intro' ? 0 : name === 'summary' ? ROUNDS : Math.min(ROUNDS, run.rounds.length + 1));
 }
 const focusAnswer = () => $('answer').focus({ preventScroll: true });
 
@@ -838,6 +841,8 @@ function openGame() {
 let frame = 0;
 function drawClock(left) {
   $('fill').style.transform = `scaleX(${left / ROUND_MS})`;
+  setText('seconds', (left / 1000).toFixed(1));
+  $('game').classList.toggle('urgent', left <= URGENT_MS);
 }
 function runClock() {
   cancelAnimationFrame(frame);
@@ -859,12 +864,12 @@ function runClock() {
 
 /* ==================== Screens ==================== */
 const OUTCOME = { perfect: 'Perfect Forge', cleared: 'Cleared', skipped: 'Skipped', time: 'Out of time' };
-const title = () => (run.mode === 'daily' ? `Daily Run #${puzzleNumber(run.day)}` : 'Practice Mode');
+const title = () => (run.mode === 'daily' ? `Daily Run #${puzzleNumber(run.day)}` : 'Practice Run');
 
 function drawIntro() {
   const streak = currentStreak();
-  setText('begin', run.phase === 'done' ? 'See Today’s Results' : run.rounds.length ? `Continue at Round ${run.rounds.length + 1}` : 'Play Today’s Run');
-  setText('edition', `${title()}${streak ? `. Streak ${streak}` : ''}`);
+  setText('begin', run.phase === 'done' ? 'See Today’s Results' : run.rounds.length ? `Continue at ${metres(LAYERS[run.rounds.length].depth)}` : 'Begin Descent');
+  setText('edition', `${title()}${streak ? ` · Streak ${streak}` : ''}`);
 }
 
 function drawGame() {
@@ -872,16 +877,15 @@ function drawGame() {
   const question = currentQuestion();
 
   $('leave').hidden = run.mode === 'daily';
-  setText('round', `Round ${Math.min(ROUNDS, run.rounds.length + (last ? 0 : 1))} of ${ROUNDS}`);
   setText('prompt', question.prompt);
   const accepted = last && last.word;
   $('stage').classList.toggle('cleared', !!accepted);
   $('stage').classList.toggle('missed', !!last && !accepted);
+  if (!accepted) $('stage').classList.remove('ashen');
   if (accepted) $('answer').value = last.word;
   drawWord();
-  // During play every accepted answer is green, so the bar can't give a Perfect Forge away.
-  drawSegments('progress', (r) => (r.word ? 'cleared' : 'missed'));
-  if (playing) $('progress').children[run.rounds.length].className = 'now';
+  // During play every accepted answer is steel blue, so the gauge can't give a Perfect Forge away.
+  LAYERS.forEach((_, i) => { const r = run.rounds[i]; $('gauge').children[i].className = !r ? '' : r.word ? 'cleared' : 'missed'; });
 
   let status = '';
   if (last) status = accepted ? 'Cleared' : OUTCOME[last.result];
@@ -896,37 +900,28 @@ function drawGame() {
   for (const [letter, tile] of TILES) {
     const burned = run.burned.includes(letter);
     tile.classList.toggle('burned', burned);
-    // Letters of an accepted word stay inked until the wave reaches them.
-    const at = accepted ? last.word.indexOf(letter) : -1;
-    tile.style.setProperty('--wait', at < 0 ? '0ms' : `${at * waveStep(last.word)}ms`);
-    tile.classList.toggle('used', at >= 0 || (!burned && run.word.includes(letter)));
-    if (playing) tile.classList.remove('pulse');
+    tile.classList.toggle('used', !!accepted && last.word.includes(letter) || (!burned && run.word.includes(letter)));
     tile.setAttribute('aria-label', letter + (burned ? ', burned' : ''));
   }
 }
 
-function drawSegments(id, kind) {
-  [...$(id).children].forEach((bar, i) => { bar.className = run.rounds[i] ? kind(run.rounds[i]) : ''; });
-}
-
 function drawSummary() {
   const daily = run.mode === 'daily', streak = currentStreak();
-  setText('tally', `${forgeCount()} / ${ROUNDS}`);
-  drawSegments('recap', (r) => (r.result === 'perfect' ? 'perfect' : r.word ? 'cleared' : 'missed'));
-  setText('record', daily ? `Streak ${streak}, best ${stats.bestStreak}` : title());
+  $('tally').replaceChildren(String(forgeCount()), make('small', '', ` / ${ROUNDS}`));
+  $('cleared').replaceChildren(String(run.rounds.filter((r) => r.word).length), make('small', '', ` / ${ROUNDS}`));
+  setText('record', daily ? `${title()} · Streak ${streak}, best ${stats.bestStreak}` : title());
   setText('share', 'Share Results');
-  setText('again', daily ? 'Practice Mode' : 'Another Practice Run');
+  setText('again', daily ? 'Practice Run' : 'Another Practice Run');
   $('blocked').hidden = true;
   drawCountdown();
 
   $('rounds').replaceChildren(...run.rounds.map((round, i) => {
-    const question = QUESTIONS.get(round.id), hit = round.result === 'perfect';
-    const row = make('li', hit ? 'hit' : '',
-      make('p', 'quiet', question.prompt),
-      make('div', 'row', make('span', round.word ? '' : 'none', round.word || OUTCOME[round.result]), ...(hit ? [make('span', '', '+1')] : [])),
-      make('p', 'quiet secret', 'Perfect Forge: ', make('b', '', question.secret + '.'), ' ' + question.note));
-    row.style.setProperty('--i', i);
-    return row;
+    const question = QUESTIONS.get(round.id), { name, depth } = LAYERS[i];
+    return make('li', round.result === 'perfect' ? 'perfect' : round.word ? 'cleared' : 'missed',
+      make('div', 'place', make('span', '', name + (run.resetRound === i + 1 ? ', letters reset' : '')), make('span', 'mono', metres(depth))),
+      make('p', 'asked', question.prompt),
+      make('p', 'guess', round.word || OUTCOME[round.result]),
+      make('p', 'secret', 'Perfect Forge: ', make('b', '', question.secret + '. '), make('span', '', question.note)));
   }));
 }
 
@@ -940,21 +935,187 @@ function drawCountdown() {
 }
 setInterval(() => { if (!$('summary').hidden) drawCountdown(); }, 250);
 
-/* Five lines with no answers in them, so it is safe to share. */
-const MARK = { perfect: '★', cleared: '✓', skipped: '✕', time: '✕' };
-function resultsText() {
-  return [
-    `CINDER ${title()}`,
-    `Perfect Forge ${forgeCount()}/${ROUNDS}`,
-    run.rounds.map((r) => MARK[r.result]).join(' '),
-    run.resetRound ? `Reset used in round ${run.resetRound}` : 'No reset used',
-    run.mode === 'daily' ? `Streak ${currentStreak()}` : `${26 - run.burned.length} letters left`,
-  ].join('\n');
+/* A title, then one line for each layer. No answers in it, so it is safe to share. */
+const MARK = { perfect: '◆', cleared: '■', skipped: '□', time: '□' };
+const resultsText = () => [
+  `CINDER ${title()}: ${forgeCount()}/${ROUNDS} Perfect Forge`,
+  ...run.rounds.map((r, i) => `${MARK[r.result]} ${metres(LAYERS[i].depth)} ${LAYERS[i].name}: ${r.result === 'perfect' ? 'Perfect Forge' : r.word ? 'cleared' : 'missed'}${run.resetRound === i + 1 ? ' (letters reset)' : ''}`),
+].join('\n');
+
+/* ==================== The descent ==================== */
+const LAYERS = [
+  { name: 'Surface Crust', depth: 400, heat: 1100, fill: '#23211F' },
+  { name: 'Basalt Shelf', depth: 1450, heat: 1850, fill: '#1E1B19' },
+  { name: 'Magma Conduit', depth: 2900, heat: 2700, fill: '#1B1411' },
+  { name: 'Lower Mantle', depth: 4800, heat: 3900, fill: '#160D0A' },
+  { name: 'The Inner Core', depth: 6371, heat: 5400, fill: '#100705' },
+];
+const SKY = '#292A2D';
+const HAUL_MS = 800;       // the ground and the depth reading move together
+const metres = (n) => `${Math.round(n).toLocaleString('en-US')}m`;
+const reading = (depth, heat) => `${metres(depth)} · ${Math.round(heat).toLocaleString('en-US')}°F`;
+
+/* Draws all five layers as one tall SVG. Flat shapes only, and always the same ground at a given size. */
+const ground = { width: 0, height: 0, stops: [0], at: 0 };
+function drawEarth() {
+  const width = innerWidth;
+  // A phone keyboard shrinks the window. Keep the tallest height seen, so the ground doesn't jump.
+  const height = width === ground.width ? Math.max(ground.height, innerHeight) : innerHeight;
+  const onIntro = !$('intro').hidden; // only then can the ground line be set under the title
+  if (width === ground.width && height === ground.height && (ground.measured || !onIntro)) return;
+  const title = document.querySelector('#intro h1');
+  const top = onIntro ? title.offsetTop + title.offsetHeight : ground.tops?.[0] ?? height * .4;
+  const tops = LAYERS.map((_, i) => top + i * (height * .9 + 36));
+  const total = tops[4] + height + 60;
+  const random = seededRandom(71), between = (a, b) => a + random() * (b - a), r = (n) => Math.round(n * 10) / 10;
+  const line = (points) => 'M' + points.map(([x, y]) => `${r(x)} ${r(y)}`).join('L');
+  // Room for the words: nothing busy is drawn behind the middle of the screen.
+  const clear = (x, y, top) => Math.abs(x - width / 2) < 330 && y < top + height * .74;
+
+  /* The top edge of each layer has its own character. */
+  const edges = [
+    (y) => { const p = []; for (let x = -10; x < width + 40; x += between(9, 34)) p.push([x, y + between(-1, 9)]); return p; },
+    (y) => { const p = []; for (let x = -20; x < width + 60;) { const w = between(34, 62), h = y + between(-16, 16); p.push([x, h], [x + w, h + between(-3, 3)]); x += w; } return p; },
+    (y) => { const p = []; for (let x = -10; x < width + 60; x += between(30, 90)) p.push([x, y + between(-20, 20)]); return p; },
+    (y) => { const p = []; for (let x = -10; x < width + 20; x += 12) p.push([x, y + 11 * Math.sin(x / 130) + 6 * Math.sin(x / 47)]); return p; },
+    (y) => { const p = [], R = Math.max(1500, width * 1.4); for (let x = -10; x < width + 20; x += 16) p.push([x, y - 20 + R - Math.sqrt(R * R - (x - width / 2) ** 2)]); return p; },
+  ].map((edge, i) => edge(tops[i]));
+
+  const path = (d, attributes) => `<path d="${d}" ${attributes}/>`;
+  const stroke = (color, w = 1) => `fill="none" stroke="${color}" stroke-width="${w}" stroke-linejoin="round"`;
+  const details = [
+    () => { // stones, thinning out with depth
+      let d = '';
+      for (let i = 0; i < width * height / 7000; i++) {
+        const x = between(0, width), y = tops[0] + 26 + height * .85 * random() ** 1.5, size = between(2, 9) + (random() > .88 ? between(6, 18) : 0), n = 5 + Math.floor(random() * 3);
+        if (clear(x, y, tops[0])) continue;
+        d += line([...Array(n)].map((_, k) => { const a = k / n * 6.283 + between(-.3, .3), s = size * between(.7, 1.1); return [x + Math.cos(a) * s * 1.35, y + Math.sin(a) * s * .8]; })) + 'Z';
+      }
+      return path(d, 'fill="#302D2A"');
+    },
+    () => { // basalt columns
+      let d = '';
+      edges[1].filter((_, i) => i % 2).forEach(([x, y]) => {
+        if (Math.abs(x - width / 2) < 330) y = tops[1] + height * between(.68, .84);
+        const bottom = tops[2] + 30, points = [[x, y]];
+        while (y < bottom) { y += between(60, 150); points.push([x + between(-3, 3), y]); if (random() > .55) d += line([[x, y], [x + between(20, 46), y + between(-7, 7)]]); }
+        d += line(points);
+      });
+      return path(d, stroke('#312B27', 1.5));
+    },
+    () => { // molten veins, keeping to the sides
+      let thin = '', wide = '';
+      const start = Math.max(24, width / 2 - 350);
+      for (const [side, count] of [[-1, 2], [1, 2]]) for (let k = 0; k < count; k++) {
+        let x = width / 2 + side * (start < 40 ? width * between(.38, .48) : between(350, width / 2)), y = tops[2] + (width > 760 ? between(-4, 14) : height * between(.5, .62));
+        const points = [[x, y]];
+        while (y < tops[3] + 20) {
+          y += between(14, 46); x += between(-22, 22);
+          if (clear(x, y, tops[2]) && width > 760) x = width / 2 + side * between(335, 350);
+          points.push([x, y]);
+          if (random() > .72) { let bx = x, by = y; const b = [[x, y]]; for (let j = 0; j < 4; j++) { bx += side * between(6, 26); by += between(8, 26); b.push([bx, by]); } thin += line(b); }
+        }
+        if (k || width < 760) thin += line(points); else wide += line(points);
+      }
+      return path(thin, stroke('#5A2816', 1.5)) + path(wide, stroke('#8A3D1B', 3));
+    },
+    () => { // slow convection
+      let d = '';
+      for (let y = tops[3] + 34, i = 0; y < tops[4] + 40; y += between(20, 34), i++) {
+        const points = [], a = between(6, 13), p = between(0, 6), gap = between(300, 460), low = tops[3] + height * .7;
+        for (let x = -10; x < width + 20; x += 14) {
+          const h = y + a * Math.sin(x / 130 + i * .12) + 5 * Math.sin(x / 47 + p);
+          if (h < low && Math.abs(x - width / 2) < gap) { if (points.length > 1) d += line(points); points.length = 0; } else points.push([x, h]);
+        }
+        if (points.length > 1) d += line(points);
+      }
+      return path(d, stroke('#2E1710', 1.5));
+    },
+    () => ['#190A06', '#240E08', '#32130A', '#451A0C'].map((color, i) => {
+      const R = Math.max(700, width * .75);
+      return `<circle cx="${r(width / 2)}" cy="${r(tops[4] + height * (.62 + i * .1) + R + 10)}" r="${r(R)}" fill="${color}"/>`;
+    }).join(''),
+  ];
+  const beds = LAYERS.map(({ fill }, i) => path(`${line(edges[i])}V${r(total)}H-20Z`, `fill="${fill}"`)
+    + details[i]() + path(line(edges[i]), stroke(['#4A4641', '#3A342F', '#5A2816', '#3B1C12', '#5C2410'][i], 1.5)));
+  $('earth').innerHTML = `<svg width="${width}" height="${r(total)}"><rect width="${width}" height="${r(total)}" fill="${SKY}"/>${beds.join('')}</svg>`;
+  Object.assign(ground, { width, height, tops, measured: onIntro || (ground.measured && width === ground.width), stops: [0, ...tops.map((y) => y + 24)] });
+  descend(ground.at, true);
+}
+
+/* Hauls the ground to a stop: 0 is the surface, 1 to 5 are the layers. The reading counts along with it. */
+let readingFrame = 0;
+const shown = { depth: 0, heat: 60 };
+function descend(stop, instantly = calm()) {
+  ground.at = stop;
+  const svg = $('earth').firstChild, layer = LAYERS[Math.max(0, stop - 1)];
+  if (instantly) svg.style.transition = 'none';
+  svg.style.transform = `translateY(${-ground.stops[stop]}px)`;
+  if (instantly) { void svg.getBoundingClientRect(); svg.style.transition = ''; }
+  $('marker').style.transform = `translateY(${layer.depth / 6371 * 100}%)`;
+  const color = stop ? layer.fill : SKY;
+  document.documentElement.style.background = color;
+  document.querySelector('meta[name="theme-color"]').content = color;
+  setText('layer', layer.name);
+
+  cancelAnimationFrame(readingFrame);
+  const from = { ...shown }, to = stop ? layer : { depth: 0, heat: 60 }, began = performance.now();
+  const count = () => {
+    const t = instantly ? 1 : Math.min(1, (performance.now() - began) / HAUL_MS), eased = t < .5 ? 8 * t ** 4 : 1 - (2 - 2 * t) ** 4 / 2;
+    for (const k of ['depth', 'heat']) shown[k] = from[k] + (to[k] - from[k]) * eased;
+    setText('depth', reading(shown.depth, shown.heat));
+    if (t < 1) readingFrame = requestAnimationFrame(count);
+  };
+  count();
+}
+
+/* Breaks the drawn word into specks and lets them rise. It runs over the change of layer and never delays it. */
+let ashFrame = 0;
+function burnToAsh() {
+  const canvas = $('ash'), box = $('game').getBoundingClientRect(), field = $('form').getBoundingClientRect();
+  const width = Math.ceil(box.width), height = Math.ceil(field.bottom - box.top), style = getComputedStyle($('word')), scale = Math.min(2, devicePixelRatio || 1);
+  canvas.width = width * scale;
+  canvas.height = height * scale;
+  canvas.style.width = `${width}px`;
+  canvas.style.height = `${height}px`;
+  const pen = canvas.getContext('2d', { willReadFrequently: true });
+  pen.scale(scale, scale);
+  pen.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+  for (const node of $('word').children) {
+    const at = node.getBoundingClientRect(), size = pen.measureText(node.textContent);
+    pen.fillText(node.textContent, at.left - box.left, at.top - box.top + (at.height + size.fontBoundingBoxAscent - size.fontBoundingBoxDescent) / 2);
+  }
+  const { data } = pen.getImageData(0, 0, canvas.width, canvas.height), specks = [], gap = 2;
+  const first = field.top - box.top;
+  for (let y = Math.floor(first); y < height; y += gap) for (let x = 0; x < width; x += gap) {
+    if (data[(Math.floor(y * scale) * canvas.width + Math.floor(x * scale)) * 4 + 3] < 110) continue;
+    specks.push({ x, y, wait: (y - first) / (height - first) * 130 + Math.random() * 110, life: 260 + Math.random() * 330, lift: 50 + Math.random() * 130, drift: Math.random() * 34 - 12, sway: Math.random() * 6 });
+  }
+  const began = performance.now();
+  cancelAnimationFrame(ashFrame);
+  const draw = () => {
+    const now = performance.now() - began;
+    let alive = false;
+    pen.clearRect(0, 0, width, height);
+    for (const s of specks) {
+      const t = Math.max(0, (now - s.wait) / s.life);
+      if (t >= 1) continue;
+      alive = true;
+      const size = 2.1 - 1.2 * t;
+      pen.globalAlpha = 1 - t * t;
+      pen.fillStyle = t < .22 ? '#86AECB' : '#9A928A';
+      pen.fillRect(s.x + s.drift * t * t + Math.sin(t * 5 + s.sway) * 3 * t, s.y - s.lift * t ** 1.6, size, size);
+    }
+    if (alive) ashFrame = requestAnimationFrame(draw);
+  };
+  draw();
 }
 
 /* ==================== Controls ==================== */
-const TILES = new Map([...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map((c) => { const tile = make('li', '', make('b', '', c)); tile.dataset.c = c; return [c, tile]; }));
+const TILES = new Map([...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map((c) => { const tile = make('li', '', c); return [c, tile]; }));
 $('strip').append(...TILES.values());
+LAYERS.forEach((layer, i) => { $('gauge').children[i].style.top = `${layer.depth / 6371 * 100}%`; });
+addEventListener('resize', drawEarth);
 
 $('answer').addEventListener('input', onType);
 $('form').addEventListener('submit', (e) => { e.preventDefault(); submit(); focusAnswer(); });
