@@ -32,7 +32,7 @@ ol { padding: 0; list-style: none; }
 .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
 
 /* ---------- Top bar: wordmark, live heat, menu ---------- */
-.app { position: relative; display: flex; flex-direction: column; min-height: 100vh; min-height: 100svh; }
+.app { position: relative; z-index: 0; display: flex; flex-direction: column; min-height: 100vh; min-height: 100svh; }
 .bar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; height: 46px; padding: 0 16px; }
 .wordmark { justify-self: start; font-size: 17px; font-weight: 800; line-height: 44px; letter-spacing: -.03em; text-decoration: none; }
 #open-menu { justify-self: end; min-width: 44px; min-height: 44px; font-size: 15px; text-align: right; }
@@ -43,25 +43,18 @@ ol { padding: 0; list-style: none; }
 #heat.off { opacity: 0; }
 .page { flex: 1 0 auto; }
 
-/* ---------- The kiln floor: a bank of coals that takes heat from the bottom up ---------- */
-#bed { flex: none; height: clamp(84px, 19svh, 124px); overflow: hidden; border-bottom: 38px solid #131110; pointer-events: none; }
-#bed::after { content: ""; position: relative; display: block; height: 1px; margin-top: -1px; background: var(--iron); } /* the lip of the hearth */
-#bed svg { position: relative; display: block; width: 100%; height: 100%; }
-#bed g { transition: fill .7s linear; }
+/* ---------- The kiln floor: #bed keeps room for the pile, which is drawn behind everything ---------- */
+#bed { flex: none; height: clamp(84px, 19svh, 112px); pointer-events: none; }
+#rocks { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+#pile { position: absolute; top: 0; left: 0; display: block; }
 @media (min-width: 640px) {
   .bar { height: 64px; padding: 0 24px; }
   .wordmark { font-size: 19px; }
   #heat { font-size: 17px; gap: 12px; }
   #open-menu { font-size: 16px; }
-  #bed { height: clamp(100px, 20svh, 180px); border-width: 52px; }
+  #bed { height: clamp(100px, 20svh, 168px); }
 }
 @media (max-height: 540px) { #bed { display: none; } } /* room for the phone keyboard */
-
-/* ---------- Loose rocks on the floor. Only the rocks themselves can be touched; the layer lets everything through. ---------- */
-#rocks { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
-.rock { position: absolute; top: 0; left: 0; width: 0; height: 0; pointer-events: auto; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; will-change: transform; }
-.rock svg { position: absolute; display: block; transform: translate(-50%, -50%); overflow: visible; border-radius: 50%; box-sizing: content-box; padding: var(--grip, 0px); }
-.rock.held { z-index: 1; cursor: grabbing; }
 
 /* ---------- Page: the game between two invisible ad columns ---------- */
 .page { display: grid; grid-template-columns: minmax(0, 560px); justify-content: center; }
@@ -330,7 +323,7 @@ textarea { width: 100%; padding: 12px; border: 1px solid var(--faint); backgroun
 </div>
 
 <footer id="bed" aria-hidden="true"></footer>
-<div id="rocks" aria-hidden="true"></div>
+<div id="rocks" aria-hidden="true"><canvas id="pile"></canvas></div>
 </div>
 
 <!-- ==================== Menu ==================== -->
@@ -894,7 +887,7 @@ function startRound() {
   $('answer').value = '';
   replay($('stage'), 'leaving');
   drawGame();
-  wakeRocks(); // a longer prompt moves the buttons
+  wakePile(); // a longer prompt moves the buttons
   if (menuTab) pauseRound(); // the menu was opened between stages
   else runClock();
 }
@@ -1068,9 +1061,8 @@ function show(name) {
   next.inert = false;
   next.hidden = false;
   scrollTo(0, 0);
-  drawBed();
-  if (rocks.length) wakeRocks();
-  else makeRocks();
+  buildPile();
+  wakePile();
   $('heat').classList.toggle('off', name !== 'game');
   setHeat(name === 'intro' ? 0 : name === 'summary' ? ROUNDS : Math.min(ROUNDS, run.rounds.length + 1));
 }
@@ -1214,36 +1206,17 @@ const COALS = ['#2B2927', '#641F12', '#A93519', '#E5862B', '#F5C676', '#FFF0D2']
 const RISE_MS = 800;       // the reading, thermometer and coals climb together
 const degrees = (n) => `${Math.round(n).toLocaleString('en-US')}°F`;
 
-/* Banks up the coals: flat stones in five depths, plus a few sparks that run one step hotter than the rest. */
-let heatNow = 0, bedWidth = 0;
-function drawBed() {
-  const width = innerWidth;
-  if (width === bedWidth) return;
-  bedWidth = width;
-  const small = width < 640, height = small ? 86 : 128, size = small ? 26 : 34, random = seededRandom(29), between = (a, b) => a + random() * (b - a);
-  const beds = ['', '', '', '', '', ''];
-  for (let y = height + 4, row = 0; y > 0; y -= size * .72, row++) for (let x = (row % 2) * size / 2 - size / 2; x < width + size; x += size) {
-    const cx = x + between(-5, 5), cy = y + between(-4, 4), up = height - cy;
-    if (up > height * (.66 + .16 * Math.sin(cx / 170 + 1) + .09 * Math.sin(cx / 61))) continue;
-    const sides = 5 + Math.floor(random() * 3), turn = between(0, 6);
-    const points = [...Array(sides)].map((_, i) => { const a = turn + i / sides * 6.283 + between(-.22, .22), r = size * between(.42, .56); return `${(cx + Math.cos(a) * r * 1.12).toFixed(1)} ${(cy + Math.sin(a) * r * .86).toFixed(1)}`; });
-    const depth = Math.max(0, Math.min(4, Math.floor(up / height * 5.4 + between(-.7, .7))));
-    beds[depth < 3 && random() < .1 ? 5 : depth] += `M${points.join('L')}Z`;
-  }
-  $('bed').innerHTML = `<svg viewBox="0 0 ${width} ${height}" preserveAspectRatio="xMidYMax slice">${[4, 3, 2, 1, 0, 5].map((d) => `<g data-depth="${d}"><path d="${beds[d]}"/></g>`).join('')}</svg>`;
-  setHeat(heatNow, true);
-}
-
 /* Brings the kiln to a stage: 0 is unlit, 1 to 5 are the stages. */
 let readingFrame = 0, shownHeat = 0;
 function setHeat(stage, instantly = calm()) {
   heatNow = stage;
   const { name, heat, room } = STAGES[stage - 1] || { name: '', heat: 0, room: COLD_ROOM };
-  for (const group of $('bed').querySelectorAll('g')) {
-    const depth = Number(group.dataset.depth), step = depth === 5 ? stage + 1 : stage - depth;
-    group.style.transitionDelay = instantly || depth === 5 ? '0ms' : `${depth * 70}ms`;
-    group.style.fill = COALS[Math.max(0, Math.min(5, step))];
+  for (const c of coals) {
+    c.from = c.color;
+    c.to = HEATS[limit(c.depth === 5 ? stage + 1 : stage - c.depth, 0, 5)];
   }
+  heatBegan = instantly ? -1e9 : performance.now();
+  wakePile();
   document.documentElement.style.backgroundColor = room;
   document.querySelector('meta[name="theme-color"]').content = room;
   $('mercury').style.transform = `scaleY(${heat / 4000})`;
@@ -1302,190 +1275,233 @@ function burnToAsh() {
   draw();
 }
 
-/* ==================== Floor rocks ==================== */
-/* A few loose rocks to drag, toss and knock together. They live in a strip that starts under the buttons and
-   ends at the bottom of the visible screen, so on phones they climb up when the keyboard opens. They never take
-   focus from the answer field, and nothing runs while they lie still. */
-const ROCK_TONES = [
-  ['#1D1B1F', '#2A272C', '#3A363C', '#4F4A51', '#78717A'],   // obsidian
-  ['#271915', '#3A241C', '#523226', '#6E4331', '#96614A'],   // oxidized iron
-];
-const GRAVITY = 2600, TOP_SPEED = 1700, STEP = 1 / 120;
-const rocks = [];
-let strip = { left: 0, right: 0, top: 0, floor: 0 }, held = null, rockFrame = 0, rockTime = 0;
-const fromTop = (node) => (node ? node.offsetTop + fromTop(node.offsetParent) : 0);
-const clamp = (n, low, high) => Math.max(low, Math.min(high, n));
+/* ==================== The pile ==================== */
+/* Every coal in the pile is loose: drag it, toss it, knock it into the others. The pile is drawn behind the
+   text and reads the pointer from the page itself, so it can never cover a button or take focus from the
+   answer field. Positions are measured from the floor: x from the left edge, y is negative going up. */
+const GRAVITY = 2600, TOP_SPEED = 2400, STEP = 1 / 240, GRIP = .55;
+let coals = [], pileWidth = 0, pileTall = 0, floorY = 0, heatNow = 0;
+let held = null, pileFrame = 0, pileTime = 0, pileDebt = 0;
+const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+const HEATS = COALS.map(rgb);
+const limit = (n, low, high) => Math.max(low, Math.min(high, n));
+const fromTop = (node) => (node ? node.offsetTop + fromTop(node.offsetParent) : 0); // ignores animations
 
-/* Where the rocks may go, in page coordinates. */
-function measureStrip() {
-  const app = document.querySelector('.app'), bed = $('bed'), view = window.visualViewport, bottom = app.offsetHeight;
-  const seen = view && view.scale < 1.05 ? view.pageTop + view.height : scrollY + innerHeight;
-  const playing = base === 'game';
-  const area = { left: 0, right: app.clientWidth, floor: playing ? Math.min(bottom, seen) : bottom };
-  area.top = playing ? fromTop($('skip')) + $('skip').offsetHeight + 6 : bed.offsetHeight ? fromTop(bed) : area.floor;
-  // Rocks must never cover an ad: stay under the ad columns, or between them when there is no room below.
-  const rail = document.querySelector('.rail');
-  if (rail.offsetWidth) {
-    const railEnd = rail.getBoundingClientRect().bottom + scrollY;
-    if (area.floor - railEnd >= 90) area.top = Math.max(area.top, railEnd);
-    else { area.left = rail.offsetLeft + rail.offsetWidth + 12; area.right -= area.left; }
+function buildPile() {
+  const width = innerWidth;
+  if (width === pileWidth) return;
+  pileWidth = width;
+  held = null;
+  const small = width < 640, size = small ? 26 : 34, height = $('bed').offsetHeight || (small ? 100 : 130);
+  const random = seededRandom(29), between = (a, b) => a + random() * (b - a);
+  coals = [];
+  for (let up = size * .45, row = 0; up < height; up += size * .8, row++) for (let x = size * (row % 2 ? 1 : .5); x < width - size * .3; x += size * .97) {
+    if (up > height * (.72 + .16 * Math.sin(x / 170 + 1) + .09 * Math.sin(x / 61))) continue;
+    const sides = 5 + Math.floor(random() * 3), reach = size * between(.43, .53);
+    const corners = [...Array(sides)].map((_, i) => { const a = i / sides * 6.283 + between(-.22, .22), d = reach * between(.88, 1.06); return [Math.cos(a) * d * 1.1, Math.sin(a) * d * .88]; });
+    const shape = new Path2D(`M${corners.map(([a, b]) => `${a.toFixed(1)} ${b.toFixed(1)}`).join('L')}Z`);
+    const depth = limit(Math.floor(up / height * 5.4 + between(-.7, .7)), 0, 4);
+    const coal = { shape, r: reach * .92, x: x + between(-3, 3), y: -up, vx: 0, vy: 0, turn: between(0, 6.283), spin: 0,
+      depth: depth < 3 && random() < .1 ? 5 : depth, color: HEATS[0], from: HEATS[0], to: HEATS[0], awake: true, calm: 0 };
+    coal.weight = coal.r ** 2;
+    coals.push(coal);
   }
-  area.floor -= app.clientWidth < 640 ? 5 : 9; // they rest on the hearth, just above the window's edge
-  strip = area;
-  const room = area.floor - area.top >= 30;
-  $('rocks').style.visibility = room ? '' : 'hidden';
-  return room;
+  // Let it find its own balance before anyone sees it.
+  for (let i = 0; i < 900 && coals.some((c) => c.awake); i++) stepPile();
+  for (const c of coals) rest(c);
+  pileTall = Math.max(...coals.map((c) => c.r - c.y));
+  setHeat(heatNow, true);
 }
 
-function makeRocks() {
-  const wide = innerWidth, count = wide < 640 ? 6 : wide < 1024 ? 7 : 9, random = seededRandom(17), between = (a, b) => a + random() * (b - a);
-  measureStrip();
-  for (let i = 0; i < count; i++) {
-    const r = (wide < 640 ? between(11, 16) : between(16, 27)), sides = 6 + Math.floor(random() * 3), tones = ROCK_TONES[i % 5 < 3 ? 0 : 1];
-    const corners = [...Array(sides)].map((_, k) => { const a = (k + between(-.28, .28)) / sides * 6.283, d = r * between(.8, 1); return [Math.cos(a) * d, Math.sin(a) * d]; });
-    const peak = [between(-.25, .25) * r, between(-.3, .1) * r], at = ([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`;
-    // Facets fan out from one off-center peak; the ones facing up and left catch a little light.
-    const facets = corners.map((c, k) => {
-      const d = corners[(k + 1) % sides], light = -((c[0] + d[0]) * .5 + (c[1] + d[1]) * .85) / (2 * r);
-      return `<path d="M${at(peak)}L${at(c)}L${at(d)}Z" fill="${tones[clamp(Math.round(1.6 + light * 2.4 + between(-.5, .5)), 0, 3)]}"/>`;
-    }).join('');
-    const node = make('div', 'rock');
-    node.innerHTML = `<svg viewBox="${-r} ${-r} ${2 * r} ${2 * r}" width="${2 * r}" height="${2 * r}">${facets}<path d="M${corners.map(at).join('L')}Z" fill="none" stroke="${tones[4]}" stroke-width="1" stroke-linejoin="round"/></svg>`;
-    $('rocks').append(node);
-    const rock = { node, r, corners, mass: r * r, x: strip.left + (strip.right - strip.left) * (i + between(.25, .75)) / count, y: 0, vx: 0, vy: 0, turn: 0, spin: 0 };
-    // Start lying on the longest face.
-    let longest = 0;
-    corners.forEach((c, k) => { const d = corners[(k + 1) % sides], size = Math.hypot(d[0] - c[0], d[1] - c[1]); if (size > longest) { longest = size; rock.turn = Math.PI - Math.atan2(d[1] - c[1], d[0] - c[0]); } });
-    rock.y = strip.floor - lowest(rock).y;
-    node.addEventListener('pointerdown', (e) => grab(rock, e));
-    // Stops the browser from moving focus, on mouse and touch alike.
-    for (const type of ['mousedown', 'touchstart']) node.addEventListener(type, (e) => e.preventDefault(), { passive: false });
-    rocks.push(rock);
+function rest(c) { c.awake = false; c.calm = c.vx = c.vy = c.spin = 0; c.restX = c.x; c.restY = c.y; }
+function rouse(c) { if (!c.awake) { c.awake = true; c.calm = c.stuck = 0; c.restX = c.x; c.restY = c.y; } }
+
+/* One step: move, push overlapping coals apart with friction, then read the new speeds back. Coals that have
+   come to rest are left alone until something hits them or the coal next to them goes. */
+function stepPile() {
+  const ceiling = -innerHeight, cell = 40, grid = new Map(), hits = [];
+  for (const c of coals) {
+    if (!c.awake) continue;
+    if (held?.coal === c) {
+      const chase = (to, at, now) => now + (limit((to - at) * 45, -TOP_SPEED, TOP_SPEED) - now) * .25;
+      c.vx = chase(held.x, c.x, c.vx);
+      c.vy = chase(held.y, c.y, c.vy);
+      c.spin *= .97;
+    } else c.vy += GRAVITY * STEP;
+    c.px = c.x; c.py = c.y; c.pt = c.turn;
+    c.x += c.vx * STEP; c.y += c.vy * STEP; c.turn += c.spin * STEP;
+    c.touching = false;
   }
-  rocks.forEach(placeRock);
-  wakeRocks();
-}
-
-/* The lowest corner of a rock as it is turned now, measured from its middle. `flat` is true when it lies on a face. */
-function lowest({ corners, turn }) {
-  const cos = Math.cos(turn), sin = Math.sin(turn);
-  let x = 0, y = -Infinity, second = -Infinity;
-  for (const [a, b] of corners) {
-    const down = a * sin + b * cos;
-    if (down > y) { second = y; y = down; x = a * cos - b * sin; } else if (down > second) second = down;
+  for (const c of coals) {
+    const key = Math.floor(c.x / cell) * 4096 + Math.floor(-c.y / cell);
+    if (grid.has(key)) grid.get(key).push(c); else grid.set(key, [c]);
+    c.key = key;
   }
-  return { x, y, flat: y - second < .9 };
-}
-
-function placeRock(rock) {
-  rock.node.style.transform = `translate(${rock.x.toFixed(1)}px, ${rock.y.toFixed(1)}px) rotate(${rock.turn.toFixed(3)}rad)`;
-  // Small rocks get a finger-sized grip, but never one that reaches the buttons.
-  const grip = clamp(rock.y - strip.top, rock.r, 22) - rock.r;
-  if (rock.grip !== grip) { rock.grip = grip; rock.node.style.setProperty('--grip', `${grip.toFixed(1)}px`); }
-}
-
-function grab(rock, e) {
-  if (held || (e.pointerType === 'mouse' && e.button)) return;
-  e.preventDefault();
-  held = { rock, id: e.pointerId, dx: rock.x - e.pageX, dy: rock.y - e.pageY, x: rock.x, y: rock.y };
-  rock.node.setPointerCapture(e.pointerId);
-  rock.node.classList.add('held');
-  const move = (m) => { if (m.pointerId === held?.id) { held.x = m.pageX + held.dx; held.y = m.pageY + held.dy; wakeRocks(); } };
-  const drop = (m) => {
-    if (m.pointerId !== held?.id) return;
-    held = null;
-    rock.node.classList.remove('held');
-    for (const [type, listener] of [['pointermove', move], ['pointerup', drop], ['pointercancel', drop]]) rock.node.removeEventListener(type, listener);
-    wakeRocks();
-  };
-  for (const [type, listener] of [['pointermove', move], ['pointerup', drop], ['pointercancel', drop]]) rock.node.addEventListener(type, listener);
-  wakeRocks();
-}
-
-function stepRocks() {
-  for (const rock of rocks) {
-    const { r } = rock;
-    if (held?.rock === rock) {
-      // A held rock chases the pointer at a limited speed. Letting go keeps that speed, which is the toss.
-      const chase = (to, from, now) => now + (clamp((to - from) / STEP * .3, -TOP_SPEED, TOP_SPEED) - now) * .3;
-      rock.vx = chase(held.x, rock.x, rock.vx);
-      rock.vy = chase(held.y, rock.y, rock.vy);
-      rock.spin *= .96;
-    } else rock.vy += GRAVITY * STEP;
-    rock.x += rock.vx * STEP;
-    rock.y += rock.vy * STEP;
-    rock.turn += rock.spin * STEP;
-
-    const low = lowest(rock), floor = strip.floor - low.y;
-    if (rock.y >= floor) {
-      rock.y = floor;
-      rock.vy = rock.vy > 90 ? -rock.vy * .36 : 0;
-      if (held?.rock !== rock) {
-        // Grip: sliding turns into rolling. Weight: a rock on a corner tips over onto a face.
-        const slip = rock.vx - rock.spin * low.y;
-        rock.vx -= slip * .06;
-        rock.spin += slip * .1 / low.y;
-        rock.spin -= low.x / r * 26 * STEP;
-        rock.vx *= .992;
-        rock.spin *= Math.abs(rock.spin) < 3 && Math.abs(rock.vx) < 40 ? .955 : .982; // the last wobble dies quickly
-        // Settle for good once it lies on a face, or has only been trembling against a neighbor.
-        const slow = !rock.vy && Math.abs(rock.vx) < 14 && Math.abs(rock.spin) < 1.2;
-        rock.rest = slow && rock.leaning ? (rock.rest || 0) + 1 : 0;
-        if (rock.rest > 60 || (slow && low.flat && Math.abs(rock.vx) < 9 && Math.abs(rock.spin) < .7)) rock.vx = rock.spin = 0;
+  const pairs = [];
+  for (const a of coals) {
+    if (!a.awake) continue;
+    for (const side of [-4096, 0, 4096]) for (const up of [-1, 0, 1]) for (const b of grid.get(a.key + side + up) || []) {
+      if (b === a || (b.awake && b.x < a.x) || (b.awake && b.x === a.x && b.y <= a.y)) continue;
+      if (Math.hypot(b.x - a.x, b.y - a.y) < a.r + b.r + 1) pairs.push([a, b]);
+    }
+  }
+  const ease = (c) => (!c.awake ? 0 : held?.coal === c ? .12 / c.weight : 1 / c.weight);
+  for (let pass = 0; pass < 3; pass++) {
+    for (const [a, b] of pairs) {
+      const dx = b.x - a.x, dy = b.y - a.y, gap = Math.hypot(dx, dy) || .01, deep = a.r + b.r - gap;
+      if (deep <= 0) continue;
+      const nx = dx / gap, ny = dy / gap;
+      if (!pass) {
+        const closing = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
+        if (!b.awake && (closing < -45 || deep > 1.2)) { rouse(b); b.px = b.x; b.py = b.y; b.pt = b.turn; }
+        if (closing < -130) hits.push([a, b, nx, ny, -closing]);
       }
+      a.touching = b.touching = true;
+      const wa = ease(a), wb = ease(b), push = deep / (wa + wb);
+      a.x -= nx * push * wa; a.y -= ny * push * wa;
+      b.x += nx * push * wb; b.y += ny * push * wb;
+      // Friction: hold the two surfaces together, up to what the pressure between them allows.
+      const slip = (a.x - a.px) * -ny + (a.y - a.py) * nx + (a.turn - a.pt) * a.r - (b.awake ? (b.x - b.px) * -ny + (b.y - b.py) * nx - (b.turn - b.pt) * b.r : 0);
+      const pull = limit(slip / (3 * (wa + wb)), -GRIP * push, GRIP * push);
+      a.x += ny * pull * wa; a.y -= nx * pull * wa; a.turn -= 2 * pull * wa / a.r;
+      b.x -= ny * pull * wb; b.y += nx * pull * wb; b.turn -= 2 * pull * wb / b.r;
     }
-    rock.leaning = rock.x <= strip.left + r + .5 || rock.x >= strip.right - r - .5;
-    if (rock.x < strip.left + r) { rock.x = strip.left + r; rock.vx = Math.abs(rock.vx) * .5; }
-    if (rock.x > strip.right - r) { rock.x = strip.right - r; rock.vx = -Math.abs(rock.vx) * .5; }
-    if (rock.y < strip.top + r) { rock.y = Math.min(strip.top + r, floor); rock.vy = Math.abs(rock.vy) * .3; }
+    for (const c of coals) {
+      if (!c.awake) continue;
+      const deep = c.y + c.r;
+      if (deep > 0) {
+        c.y -= deep;
+        c.touching = true;
+        const pull = limit((c.x - c.px - (c.turn - c.pt) * c.r) / 3, -GRIP * deep, GRIP * deep);
+        c.x -= pull; c.turn += 2 * pull / c.r;
+      }
+      if (c.x < c.r) { c.x = c.r; if (!pass && c.vx < -60) hits.push([c, null, -1, 0, -c.vx]); }
+      if (c.x > pileWidth - c.r) { c.x = pileWidth - c.r; if (!pass && c.vx > 60) hits.push([c, null, 1, 0, c.vx]); }
+      if (c.y < ceiling + c.r) { c.y = ceiling + c.r; if (!pass && c.vy < -60) hits.push([c, null, 0, -1, -c.vy]); }
+      if (!pass && deep > 0 && c.vy > 130) hits.push([c, null, 0, 1, c.vy]);
+    }
   }
-  for (let i = 0; i < rocks.length; i++) for (let j = i + 1; j < rocks.length; j++) {
-    const a = rocks[i], b = rocks[j], dx = b.x - a.x, dy = b.y - a.y, gap = Math.hypot(dx, dy) || .01, reach = (a.r + b.r) * .92;
-    if (gap < reach + 1) a.leaning = b.leaning = true;
-    if (gap >= reach) continue;
-    const nx = dx / gap, ny = dy / gap;
-    const ma = held?.rock === a ? 0 : 1 / a.mass, mb = held?.rock === b ? 0 : 1 / b.mass, both = ma + mb, push = (reach - gap) / both * .6;
-    a.x -= nx * push * ma; a.y -= ny * push * ma;
-    b.x += nx * push * mb; b.y += ny * push * mb;
-    const closing = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
-    if (closing >= 0) continue;
-    if (closing < -25) a.rest = b.rest = 0;
-    const hit = -closing * (closing < -60 ? 1.5 : 1) / both;
-    a.vx -= nx * hit * ma; a.vy -= ny * hit * ma;
-    b.vx += nx * hit * mb; b.vy += ny * hit * mb;
-    const rub = ((b.vx - a.vx) * -ny + (b.vy - a.vy) * nx) * .02;
-    if (ma) a.spin += rub / a.r; if (mb) b.spin += rub / b.r;
+  for (const c of coals) {
+    if (!c.awake) continue;
+    c.vx = limit((c.x - c.px) / STEP, -TOP_SPEED, TOP_SPEED);
+    c.vy = limit((c.y - c.py) / STEP, -TOP_SPEED, TOP_SPEED);
+    c.spin = limit((c.turn - c.pt) / STEP, -40, 40) * (c.touching ? .97 : 1); // angular stones don't roll far
+    if (c.touching) c.vx *= .998;
+  }
+  for (const [a, b, nx, ny, speed] of hits) { // bounce
+    const wa = ease(a), wb = b ? ease(b) : 0, apart = ((b ? b.vx : 0) - a.vx) * nx + ((b ? b.vy : 0) - a.vy) * ny;
+    const kick = (speed * (b ? .3 : .42) - apart) / (wa + wb || 1);
+    if (kick <= 0 || held?.coal === a) continue;
+    a.vx -= nx * kick * wa; a.vy -= ny * kick * wa;
+    if (b) { b.vx += nx * kick * wb; b.vy += ny * kick * wb; }
+  }
+  for (const c of coals) {
+    if (!c.awake || held?.coal === c) continue;
+    // Once a coal really leaves its place, whatever leaned on it has to find a new one.
+    if (c.restX !== undefined && Math.hypot(c.x - c.restX, c.y - c.restY) > 1.5) rouseAround(c);
+    const slow = c.touching && Math.hypot(c.vx, c.vy) < 9 && Math.abs(c.spin) < .8;
+    c.calm = slow ? c.calm + 1 : Math.max(0, c.calm - 4);
+    // A wedged coal can tremble without getting anywhere. After a second of that it counts as settled.
+    if (c.markX === undefined || !c.touching || Math.hypot(c.x - c.markX, c.y - c.markY) > 2) { c.markX = c.x; c.markY = c.y; c.stuck = 0; }
+    if (c.calm > 50 || ++c.stuck > 260) rest(c);
+  }
+  if (held && held.coal.restX !== undefined && Math.hypot(held.coal.x - held.coal.restX, held.coal.y - held.coal.restY) > 1.5) rouseAround(held.coal);
+}
+function rouseAround(c) {
+  for (const o of coals) if (!o.awake && Math.hypot(o.x - c.restX, o.y - c.restY) < o.r + c.r + 2.5) rouse(o);
+  c.restX = undefined;
+}
+
+/* Puts the floor at the bottom of the screen. With a phone keyboard up there is little room under the buttons,
+   so the pile rises until its top shows there and the rest stays behind the keyboard. */
+function placePile() {
+  const app = document.querySelector('.app'), view = window.visualViewport, playing = base === 'game';
+  const seen = !playing ? app.offsetHeight : view && view.scale < 1.05 ? view.pageTop + view.height : scrollY + innerHeight;
+  const words = playing ? fromTop($('skip')) + $('skip').offsetHeight : fromTop($('bed')) || app.offsetHeight;
+  floorY = Math.max(Math.min(app.offsetHeight, seen), words + 6 + pileTall * (playing ? 1 : .9));
+  const canvas = $('pile'), sharp = Math.min(2, devicePixelRatio || 1), tall = innerHeight;
+  if (canvas.width !== Math.round(pileWidth * sharp) || canvas.height !== Math.round(tall * sharp)) {
+    canvas.width = Math.round(pileWidth * sharp);
+    canvas.height = Math.round(tall * sharp);
+    canvas.style.width = `${pileWidth}px`;
+    canvas.style.height = `${tall}px`;
+  }
+  canvas.style.transform = `translateY(${Math.round(floorY - tall)}px)`;
+}
+
+let heatBegan = -1e9;
+const PILE_FADE = 700;
+function drawPile(now) {
+  const canvas = $('pile'), pen = canvas.getContext('2d'), sharp = canvas.width / pileWidth;
+  pen.setTransform(1, 0, 0, 1, 0, 0);
+  pen.clearRect(0, 0, canvas.width, canvas.height);
+  for (const c of coals) {
+    const t = limit((now - heatBegan - (c.depth === 5 ? 0 : c.depth * 70)) / PILE_FADE, 0, 1);
+    c.color = t === 1 ? c.to : c.from.map((v, i) => v + (c.to[i] - v) * t);
+    const cos = Math.cos(c.turn) * sharp, sin = Math.sin(c.turn) * sharp;
+    pen.setTransform(cos, sin, -sin, cos, c.x * sharp, c.y * sharp + canvas.height);
+    pen.fillStyle = `rgb(${c.color.map(Math.round).join()})`;
+    pen.fill(c.shape);
   }
 }
 
-function wakeRocks() {
-  if (rockFrame || !rocks.length) return;
-  rockTime = performance.now();
-  let still = 0;
-  const tick = (now) => {
-    rockFrame = 0;
-    const room = measureStrip();
-    const steps = Math.min(6, Math.round((now - rockTime) / 1000 / STEP));
-    if (steps > 0) rockTime = now;
-    const before = rocks.map(({ x, y, turn }) => [x, y, turn]);
-    if (room) for (let i = 0; i < steps; i++) stepRocks();
-    for (const rock of rocks) { // whatever happened above, no rock leaves the strip
-      rock.x = clamp(rock.x, strip.left + rock.r, strip.right - rock.r);
-      rock.y = Math.min(Math.max(rock.y, strip.top + rock.r), strip.floor - lowest(rock).y);
-      placeRock(rock);
-    }
-    if (steps > 0) still = rocks.some((rock, i) => Math.abs(rock.x - before[i][0]) + Math.abs(rock.y - before[i][1]) + rock.r * Math.abs(rock.turn - before[i][2]) > .06) ? 0 : still + 1;
-    if (room && (held || still < 20)) rockFrame = requestAnimationFrame(tick);
+/* Runs only while something moves or changes color. */
+function wakePile() {
+  if (pileFrame || !coals.length) return;
+  pileTime = performance.now();
+  pileDebt = 0;
+  const tick = () => {
+    const now = performance.now();
+    pileDebt = Math.min(pileDebt + (now - pileTime) / 1000, STEP * 10); // a slow device gets slower rocks, not a stall
+    pileTime = now;
+    while (pileDebt >= STEP) { stepPile(); pileDebt -= STEP; }
+    placePile();
+    drawPile(now);
+    pileFrame = held || now - heatBegan < PILE_FADE + 350 || coals.some((c) => c.awake) ? requestAnimationFrame(tick) : 0;
   };
-  rockFrame = requestAnimationFrame(tick);
+  pileFrame = requestAnimationFrame(tick);
 }
+
+/* The coal under the pointer. Fingers get a little extra reach. Controls, fields and the menu always win. */
+function coalAt(e) {
+  if (e.target.closest?.('button, a, input, select, textarea, label, #menu')) return null;
+  const y = e.pageY - floorY, extra = e.pointerType === 'touch' ? 9 : 2;
+  let best = null, near = Infinity;
+  for (const c of coals) {
+    const away = Math.hypot(c.x - e.pageX, c.y - y);
+    if (away < c.r + extra && away < near) { best = c; near = away; }
+  }
+  return best;
+}
+document.addEventListener('pointerdown', (e) => {
+  if (held || !e.isPrimary || (e.pointerType === 'mouse' && e.button)) return;
+  const coal = coalAt(e);
+  if (!coal) return;
+  held = { coal, id: e.pointerId, dx: coal.x - e.pageX, dy: coal.y - e.pageY, x: coal.x, y: coal.y };
+  rouse(coal);
+  try { e.target.setPointerCapture(e.pointerId); } catch { /* the page still hears the pointer */ }
+  document.documentElement.style.cursor = 'grabbing';
+  wakePile();
+});
+document.addEventListener('pointermove', (e) => {
+  if (held?.id === e.pointerId) { held.x = e.pageX + held.dx; held.y = e.pageY + held.dy; }
+  else if (!held && e.pointerType === 'mouse') document.documentElement.style.cursor = coalAt(e) ? 'grab' : '';
+});
+for (const type of ['pointerup', 'pointercancel']) document.addEventListener(type, (e) => {
+  if (held?.id !== e.pointerId) return;
+  held = null;
+  document.documentElement.style.cursor = '';
+  wakePile();
+});
+// With a coal in hand, the browser must not scroll, select text or move focus.
+for (const type of ['mousedown', 'touchstart']) document.addEventListener(type, (e) => { if (held) e.preventDefault(); }, { passive: false });
 
 /* ==================== Controls ==================== */
 const TILES = new Map([...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map((c) => { const tile = make('li', '', c); return [c, tile]; }));
 $('strip').append(...TILES.values());
 STAGES.forEach(({ heat }, i) => { $('gauge').children[i].style.top = `${100 - heat / 40}%`; });
-addEventListener('resize', () => { drawBed(); wakeRocks(); });
-for (const type of ['resize', 'scroll']) window.visualViewport?.addEventListener(type, wakeRocks);
+addEventListener('resize', () => { buildPile(); wakePile(); });
+for (const type of ['resize', 'scroll']) window.visualViewport?.addEventListener(type, wakePile);
 
 $('answer').addEventListener('input', onType);
 $('form').addEventListener('submit', (e) => { e.preventDefault(); submit(); focusAnswer(); });
