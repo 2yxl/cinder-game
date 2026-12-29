@@ -32,7 +32,7 @@ ol { padding: 0; list-style: none; }
 .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
 
 /* ---------- Top bar: wordmark, live heat, menu ---------- */
-.app { display: flex; flex-direction: column; min-height: 100vh; min-height: 100svh; }
+.app { position: relative; display: flex; flex-direction: column; min-height: 100vh; min-height: 100svh; }
 .bar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; height: 46px; padding: 0 16px; }
 .wordmark { justify-self: start; font-size: 17px; font-weight: 800; line-height: 44px; letter-spacing: -.03em; text-decoration: none; }
 #open-menu { justify-self: end; min-width: 44px; min-height: 44px; font-size: 15px; text-align: right; }
@@ -44,17 +44,24 @@ ol { padding: 0; list-style: none; }
 .page { flex: 1 0 auto; }
 
 /* ---------- The kiln floor: a bank of coals that takes heat from the bottom up ---------- */
-#bed { flex: none; height: 112px; overflow: hidden; pointer-events: none; }
-#bed svg { display: block; width: 100%; height: 100%; }
+#bed { flex: none; height: clamp(84px, 19svh, 124px); overflow: hidden; border-bottom: 38px solid #131110; pointer-events: none; }
+#bed::after { content: ""; position: relative; display: block; height: 1px; margin-top: -1px; background: var(--iron); } /* the lip of the hearth */
+#bed svg { position: relative; display: block; width: 100%; height: 100%; }
 #bed g { transition: fill .7s linear; }
 @media (min-width: 640px) {
   .bar { height: 64px; padding: 0 24px; }
   .wordmark { font-size: 19px; }
   #heat { font-size: 17px; gap: 12px; }
   #open-menu { font-size: 16px; }
-  #bed { height: 168px; }
+  #bed { height: clamp(100px, 20svh, 180px); border-width: 52px; }
 }
 @media (max-height: 540px) { #bed { display: none; } } /* room for the phone keyboard */
+
+/* ---------- Loose rocks on the floor. Only the rocks themselves can be touched; the layer lets everything through. ---------- */
+#rocks { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.rock { position: absolute; top: 0; left: 0; width: 0; height: 0; pointer-events: auto; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; will-change: transform; }
+.rock svg { position: absolute; display: block; transform: translate(-50%, -50%); overflow: visible; border-radius: 50%; box-sizing: content-box; padding: var(--grip, 0px); }
+.rock.held { z-index: 1; cursor: grabbing; }
 
 /* ---------- Page: the game between two invisible ad columns ---------- */
 .page { display: grid; grid-template-columns: minmax(0, 560px); justify-content: center; }
@@ -63,7 +70,7 @@ ol { padding: 0; list-style: none; }
 @media (min-width: 1024px) {
   .page { grid-template-columns: 160px minmax(0, 560px) 160px; justify-content: space-between; padding: 0 24px; }
   .column { padding: 0; }
-  .rail { position: sticky; top: 24px; display: block; width: 160px; height: 600px; margin-top: 24px; overflow: hidden; }
+  .rail { position: sticky; top: 24px; display: block; width: 160px; height: 600px; margin: 24px 0 -600px; overflow: hidden; } /* the negative margin keeps short windows from scrolling */
 }
 
 /* ---------- Screens share one cell. Leaving screens go up, the way heat does. ---------- */
@@ -234,7 +241,7 @@ textarea { width: 100%; padding: 12px; border: 1px solid var(--faint); backgroun
 @media (min-width: 640px) {
   #seconds { height: 34px; padding-top: 8px; font-size: 18px; }
   .gauge { top: 60px; bottom: 96px; }
-  #prompt { min-height: 250px; padding: 64px 0 40px; font-size: 36px; }
+  #prompt { min-height: clamp(150px, 29svh, 250px); padding: clamp(16px, 7svh, 64px) 0 clamp(16px, 4svh, 40px); font-size: 36px; }
   #answer { height: 74px; }
   #answer, #word { font-size: calc(50px * min(1, 10 / var(--n, 1))); }
   #answer::placeholder { font-size: 24px; }
@@ -323,6 +330,7 @@ textarea { width: 100%; padding: 12px; border: 1px solid var(--faint); backgroun
 </div>
 
 <footer id="bed" aria-hidden="true"></footer>
+<div id="rocks" aria-hidden="true"></div>
 </div>
 
 <!-- ==================== Menu ==================== -->
@@ -886,6 +894,7 @@ function startRound() {
   $('answer').value = '';
   replay($('stage'), 'leaving');
   drawGame();
+  wakeRocks(); // a longer prompt moves the buttons
   if (menuTab) pauseRound(); // the menu was opened between stages
   else runClock();
 }
@@ -1060,6 +1069,8 @@ function show(name) {
   next.hidden = false;
   scrollTo(0, 0);
   drawBed();
+  if (rocks.length) wakeRocks();
+  else makeRocks();
   $('heat').classList.toggle('off', name !== 'game');
   setHeat(name === 'intro' ? 0 : name === 'summary' ? ROUNDS : Math.min(ROUNDS, run.rounds.length + 1));
 }
@@ -1209,7 +1220,7 @@ function drawBed() {
   const width = innerWidth;
   if (width === bedWidth) return;
   bedWidth = width;
-  const small = width < 640, height = small ? 112 : 168, size = small ? 26 : 34, random = seededRandom(29), between = (a, b) => a + random() * (b - a);
+  const small = width < 640, height = small ? 86 : 128, size = small ? 26 : 34, random = seededRandom(29), between = (a, b) => a + random() * (b - a);
   const beds = ['', '', '', '', '', ''];
   for (let y = height + 4, row = 0; y > 0; y -= size * .72, row++) for (let x = (row % 2) * size / 2 - size / 2; x < width + size; x += size) {
     const cx = x + between(-5, 5), cy = y + between(-4, 4), up = height - cy;
@@ -1219,7 +1230,7 @@ function drawBed() {
     const depth = Math.max(0, Math.min(4, Math.floor(up / height * 5.4 + between(-.7, .7))));
     beds[depth < 3 && random() < .1 ? 5 : depth] += `M${points.join('L')}Z`;
   }
-  $('bed').innerHTML = `<svg viewBox="0 0 ${width} ${height}" preserveAspectRatio="none">${[4, 3, 2, 1, 0, 5].map((d) => `<g data-depth="${d}"><path d="${beds[d]}"/></g>`).join('')}</svg>`;
+  $('bed').innerHTML = `<svg viewBox="0 0 ${width} ${height}" preserveAspectRatio="xMidYMax slice">${[4, 3, 2, 1, 0, 5].map((d) => `<g data-depth="${d}"><path d="${beds[d]}"/></g>`).join('')}</svg>`;
   setHeat(heatNow, true);
 }
 
@@ -1291,11 +1302,190 @@ function burnToAsh() {
   draw();
 }
 
+/* ==================== Floor rocks ==================== */
+/* A few loose rocks to drag, toss and knock together. They live in a strip that starts under the buttons and
+   ends at the bottom of the visible screen, so on phones they climb up when the keyboard opens. They never take
+   focus from the answer field, and nothing runs while they lie still. */
+const ROCK_TONES = [
+  ['#1D1B1F', '#2A272C', '#3A363C', '#4F4A51', '#78717A'],   // obsidian
+  ['#271915', '#3A241C', '#523226', '#6E4331', '#96614A'],   // oxidized iron
+];
+const GRAVITY = 2600, TOP_SPEED = 1700, STEP = 1 / 120;
+const rocks = [];
+let strip = { left: 0, right: 0, top: 0, floor: 0 }, held = null, rockFrame = 0, rockTime = 0;
+const fromTop = (node) => (node ? node.offsetTop + fromTop(node.offsetParent) : 0);
+const clamp = (n, low, high) => Math.max(low, Math.min(high, n));
+
+/* Where the rocks may go, in page coordinates. */
+function measureStrip() {
+  const app = document.querySelector('.app'), bed = $('bed'), view = window.visualViewport, bottom = app.offsetHeight;
+  const seen = view && view.scale < 1.05 ? view.pageTop + view.height : scrollY + innerHeight;
+  const playing = base === 'game';
+  const area = { left: 0, right: app.clientWidth, floor: playing ? Math.min(bottom, seen) : bottom };
+  area.top = playing ? fromTop($('skip')) + $('skip').offsetHeight + 6 : bed.offsetHeight ? fromTop(bed) : area.floor;
+  // Rocks must never cover an ad: stay under the ad columns, or between them when there is no room below.
+  const rail = document.querySelector('.rail');
+  if (rail.offsetWidth) {
+    const railEnd = rail.getBoundingClientRect().bottom + scrollY;
+    if (area.floor - railEnd >= 90) area.top = Math.max(area.top, railEnd);
+    else { area.left = rail.offsetLeft + rail.offsetWidth + 12; area.right -= area.left; }
+  }
+  area.floor -= app.clientWidth < 640 ? 5 : 9; // they rest on the hearth, just above the window's edge
+  strip = area;
+  const room = area.floor - area.top >= 30;
+  $('rocks').style.visibility = room ? '' : 'hidden';
+  return room;
+}
+
+function makeRocks() {
+  const wide = innerWidth, count = wide < 640 ? 6 : wide < 1024 ? 7 : 9, random = seededRandom(17), between = (a, b) => a + random() * (b - a);
+  measureStrip();
+  for (let i = 0; i < count; i++) {
+    const r = (wide < 640 ? between(11, 16) : between(16, 27)), sides = 6 + Math.floor(random() * 3), tones = ROCK_TONES[i % 5 < 3 ? 0 : 1];
+    const corners = [...Array(sides)].map((_, k) => { const a = (k + between(-.28, .28)) / sides * 6.283, d = r * between(.8, 1); return [Math.cos(a) * d, Math.sin(a) * d]; });
+    const peak = [between(-.25, .25) * r, between(-.3, .1) * r], at = ([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`;
+    // Facets fan out from one off-center peak; the ones facing up and left catch a little light.
+    const facets = corners.map((c, k) => {
+      const d = corners[(k + 1) % sides], light = -((c[0] + d[0]) * .5 + (c[1] + d[1]) * .85) / (2 * r);
+      return `<path d="M${at(peak)}L${at(c)}L${at(d)}Z" fill="${tones[clamp(Math.round(1.6 + light * 2.4 + between(-.5, .5)), 0, 3)]}"/>`;
+    }).join('');
+    const node = make('div', 'rock');
+    node.innerHTML = `<svg viewBox="${-r} ${-r} ${2 * r} ${2 * r}" width="${2 * r}" height="${2 * r}">${facets}<path d="M${corners.map(at).join('L')}Z" fill="none" stroke="${tones[4]}" stroke-width="1" stroke-linejoin="round"/></svg>`;
+    $('rocks').append(node);
+    const rock = { node, r, corners, mass: r * r, x: strip.left + (strip.right - strip.left) * (i + between(.25, .75)) / count, y: 0, vx: 0, vy: 0, turn: 0, spin: 0 };
+    // Start lying on the longest face.
+    let longest = 0;
+    corners.forEach((c, k) => { const d = corners[(k + 1) % sides], size = Math.hypot(d[0] - c[0], d[1] - c[1]); if (size > longest) { longest = size; rock.turn = Math.PI - Math.atan2(d[1] - c[1], d[0] - c[0]); } });
+    rock.y = strip.floor - lowest(rock).y;
+    node.addEventListener('pointerdown', (e) => grab(rock, e));
+    // Stops the browser from moving focus, on mouse and touch alike.
+    for (const type of ['mousedown', 'touchstart']) node.addEventListener(type, (e) => e.preventDefault(), { passive: false });
+    rocks.push(rock);
+  }
+  rocks.forEach(placeRock);
+  wakeRocks();
+}
+
+/* The lowest corner of a rock as it is turned now, measured from its middle. `flat` is true when it lies on a face. */
+function lowest({ corners, turn }) {
+  const cos = Math.cos(turn), sin = Math.sin(turn);
+  let x = 0, y = -Infinity, second = -Infinity;
+  for (const [a, b] of corners) {
+    const down = a * sin + b * cos;
+    if (down > y) { second = y; y = down; x = a * cos - b * sin; } else if (down > second) second = down;
+  }
+  return { x, y, flat: y - second < .9 };
+}
+
+function placeRock(rock) {
+  rock.node.style.transform = `translate(${rock.x.toFixed(1)}px, ${rock.y.toFixed(1)}px) rotate(${rock.turn.toFixed(3)}rad)`;
+  // Small rocks get a finger-sized grip, but never one that reaches the buttons.
+  const grip = clamp(rock.y - strip.top, rock.r, 22) - rock.r;
+  if (rock.grip !== grip) { rock.grip = grip; rock.node.style.setProperty('--grip', `${grip.toFixed(1)}px`); }
+}
+
+function grab(rock, e) {
+  if (held || (e.pointerType === 'mouse' && e.button)) return;
+  e.preventDefault();
+  held = { rock, id: e.pointerId, dx: rock.x - e.pageX, dy: rock.y - e.pageY, x: rock.x, y: rock.y };
+  rock.node.setPointerCapture(e.pointerId);
+  rock.node.classList.add('held');
+  const move = (m) => { if (m.pointerId === held?.id) { held.x = m.pageX + held.dx; held.y = m.pageY + held.dy; wakeRocks(); } };
+  const drop = (m) => {
+    if (m.pointerId !== held?.id) return;
+    held = null;
+    rock.node.classList.remove('held');
+    for (const [type, listener] of [['pointermove', move], ['pointerup', drop], ['pointercancel', drop]]) rock.node.removeEventListener(type, listener);
+    wakeRocks();
+  };
+  for (const [type, listener] of [['pointermove', move], ['pointerup', drop], ['pointercancel', drop]]) rock.node.addEventListener(type, listener);
+  wakeRocks();
+}
+
+function stepRocks() {
+  for (const rock of rocks) {
+    const { r } = rock;
+    if (held?.rock === rock) {
+      // A held rock chases the pointer at a limited speed. Letting go keeps that speed, which is the toss.
+      const chase = (to, from, now) => now + (clamp((to - from) / STEP * .3, -TOP_SPEED, TOP_SPEED) - now) * .3;
+      rock.vx = chase(held.x, rock.x, rock.vx);
+      rock.vy = chase(held.y, rock.y, rock.vy);
+      rock.spin *= .96;
+    } else rock.vy += GRAVITY * STEP;
+    rock.x += rock.vx * STEP;
+    rock.y += rock.vy * STEP;
+    rock.turn += rock.spin * STEP;
+
+    const low = lowest(rock), floor = strip.floor - low.y;
+    if (rock.y >= floor) {
+      rock.y = floor;
+      rock.vy = rock.vy > 90 ? -rock.vy * .36 : 0;
+      if (held?.rock !== rock) {
+        // Grip: sliding turns into rolling. Weight: a rock on a corner tips over onto a face.
+        const slip = rock.vx - rock.spin * low.y;
+        rock.vx -= slip * .06;
+        rock.spin += slip * .1 / low.y;
+        rock.spin -= low.x / r * 26 * STEP;
+        rock.vx *= .992;
+        rock.spin *= Math.abs(rock.spin) < 3 && Math.abs(rock.vx) < 40 ? .955 : .982; // the last wobble dies quickly
+        // Settle for good once it lies on a face, or has only been trembling against a neighbor.
+        const slow = !rock.vy && Math.abs(rock.vx) < 14 && Math.abs(rock.spin) < 1.2;
+        rock.rest = slow && rock.leaning ? (rock.rest || 0) + 1 : 0;
+        if (rock.rest > 60 || (slow && low.flat && Math.abs(rock.vx) < 9 && Math.abs(rock.spin) < .7)) rock.vx = rock.spin = 0;
+      }
+    }
+    rock.leaning = rock.x <= strip.left + r + .5 || rock.x >= strip.right - r - .5;
+    if (rock.x < strip.left + r) { rock.x = strip.left + r; rock.vx = Math.abs(rock.vx) * .5; }
+    if (rock.x > strip.right - r) { rock.x = strip.right - r; rock.vx = -Math.abs(rock.vx) * .5; }
+    if (rock.y < strip.top + r) { rock.y = Math.min(strip.top + r, floor); rock.vy = Math.abs(rock.vy) * .3; }
+  }
+  for (let i = 0; i < rocks.length; i++) for (let j = i + 1; j < rocks.length; j++) {
+    const a = rocks[i], b = rocks[j], dx = b.x - a.x, dy = b.y - a.y, gap = Math.hypot(dx, dy) || .01, reach = (a.r + b.r) * .92;
+    if (gap < reach + 1) a.leaning = b.leaning = true;
+    if (gap >= reach) continue;
+    const nx = dx / gap, ny = dy / gap;
+    const ma = held?.rock === a ? 0 : 1 / a.mass, mb = held?.rock === b ? 0 : 1 / b.mass, both = ma + mb, push = (reach - gap) / both * .6;
+    a.x -= nx * push * ma; a.y -= ny * push * ma;
+    b.x += nx * push * mb; b.y += ny * push * mb;
+    const closing = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
+    if (closing >= 0) continue;
+    if (closing < -25) a.rest = b.rest = 0;
+    const hit = -closing * (closing < -60 ? 1.5 : 1) / both;
+    a.vx -= nx * hit * ma; a.vy -= ny * hit * ma;
+    b.vx += nx * hit * mb; b.vy += ny * hit * mb;
+    const rub = ((b.vx - a.vx) * -ny + (b.vy - a.vy) * nx) * .02;
+    if (ma) a.spin += rub / a.r; if (mb) b.spin += rub / b.r;
+  }
+}
+
+function wakeRocks() {
+  if (rockFrame || !rocks.length) return;
+  rockTime = performance.now();
+  let still = 0;
+  const tick = (now) => {
+    rockFrame = 0;
+    const room = measureStrip();
+    const steps = Math.min(6, Math.round((now - rockTime) / 1000 / STEP));
+    if (steps > 0) rockTime = now;
+    const before = rocks.map(({ x, y, turn }) => [x, y, turn]);
+    if (room) for (let i = 0; i < steps; i++) stepRocks();
+    for (const rock of rocks) { // whatever happened above, no rock leaves the strip
+      rock.x = clamp(rock.x, strip.left + rock.r, strip.right - rock.r);
+      rock.y = Math.min(Math.max(rock.y, strip.top + rock.r), strip.floor - lowest(rock).y);
+      placeRock(rock);
+    }
+    if (steps > 0) still = rocks.some((rock, i) => Math.abs(rock.x - before[i][0]) + Math.abs(rock.y - before[i][1]) + rock.r * Math.abs(rock.turn - before[i][2]) > .06) ? 0 : still + 1;
+    if (room && (held || still < 20)) rockFrame = requestAnimationFrame(tick);
+  };
+  rockFrame = requestAnimationFrame(tick);
+}
+
 /* ==================== Controls ==================== */
 const TILES = new Map([...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map((c) => { const tile = make('li', '', c); return [c, tile]; }));
 $('strip').append(...TILES.values());
 STAGES.forEach(({ heat }, i) => { $('gauge').children[i].style.top = `${100 - heat / 40}%`; });
-addEventListener('resize', drawBed);
+addEventListener('resize', () => { drawBed(); wakeRocks(); });
+for (const type of ['resize', 'scroll']) window.visualViewport?.addEventListener(type, wakeRocks);
 
 $('answer').addEventListener('input', onType);
 $('form').addEventListener('submit', (e) => { e.preventDefault(); submit(); focusAnswer(); });
