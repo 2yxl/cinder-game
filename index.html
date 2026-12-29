@@ -3,15 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-<meta name="theme-color" content="#292A2D">
-<meta name="description" content="A daily word game that descends to the Earth's core. Five prompts, 25 seconds each, and every letter you use burns.">
+<meta name="theme-color" content="#1D1D1F">
+<meta name="description" content="A daily pop-culture word game played in a kiln. Five prompts, 25 seconds each, and every letter you use burns.">
 <title>CINDER</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23151110'/%3E%3Cpath d='M6 8h20M9 15h14M12 22h8' stroke='%23ECE6DD' stroke-width='3'/%3E%3Cpath d='M15 28h2' stroke='%23F2962E' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23151110'/%3E%3Cpath d='M5 26l3-9 7-2 4 11zM18 26l2-8 6 1 2 7z' fill='%23ECE6DD'/%3E%3Cpath d='M11 14l3-8 6 2 1 7-5 2z' fill='%23F2962E'/%3E%3C/svg%3E">
 <style>
 :root {
   color-scheme: dark;
   --text: #ECE6DD; --soft: #B3AAA0; --faint: #8F867D;
-  --amber: #F2962E;  /* live timer, caret, input line, Perfect Forge hits */
+  --amber: #F2962E;  /* live timer, caret, input line, open tab, Perfect Forge hits */
+  --iron: #4B433D;   /* 1px borders */
   --steel: #86AECB;  /* cleared rounds */
   --rust: #B0644A;   /* burned letters */
   --red: #F0503A;    /* last five seconds, refused guesses */
@@ -20,7 +21,7 @@
   --haul: cubic-bezier(.65, 0, .12, 1);   /* heavy load: slow to start, hard stop */
 }
 * { box-sizing: border-box; margin: 0; min-width: 0; }
-html { background: #292A2D; }
+html { background: #1D1D1F; transition: background-color .8s linear; }
 a { color: inherit; }
 body { overflow-x: clip; color: var(--text); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; }
 button, input, textarea { font: inherit; color: inherit; }
@@ -30,25 +31,30 @@ ol { padding: 0; list-style: none; }
 [hidden] { display: none !important; }
 .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
 
-/* ---------- The ground: one tall drawing behind everything, hauled upward as the run goes down ---------- */
-#earth { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
-#earth.dim svg { opacity: .3; }
-#earth svg { position: absolute; top: 0; left: 0; display: block; will-change: transform; transition: transform .8s var(--haul), opacity .3s linear; }
-
-/* ---------- Site bar: wordmark and links on top. On phones the links move to one row at the foot of the page. ---------- */
+/* ---------- Top bar: wordmark, live heat, menu ---------- */
 .app { display: flex; flex-direction: column; min-height: 100vh; min-height: 100svh; }
-.bar { display: contents; }
-.wordmark { align-self: flex-start; padding: 0 16px; font-size: 16px; font-weight: 800; line-height: 40px; letter-spacing: -.03em; text-decoration: none; }
-#nav { order: 3; display: flex; justify-content: center; gap: clamp(14px, 6vw, 28px); padding: 0 12px env(safe-area-inset-bottom); }
-#nav a { color: var(--soft); font-size: 14px; line-height: 44px; text-decoration: none; white-space: nowrap; }
-#nav a:hover, #nav [aria-current] { color: var(--text); text-decoration: underline; text-underline-offset: 5px; }
+.bar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; height: 46px; padding: 0 16px; }
+.wordmark { justify-self: start; font-size: 17px; font-weight: 800; line-height: 44px; letter-spacing: -.03em; text-decoration: none; }
+#open-menu { justify-self: end; min-width: 44px; min-height: 44px; font-size: 15px; text-align: right; }
+#open-menu:hover { text-decoration: underline; text-underline-offset: 4px; }
+#heat { display: flex; align-items: baseline; gap: 8px; font-size: 14px; white-space: nowrap; transition: opacity .3s linear; }
+#heat b { font-weight: 600; }
+#heat span { color: var(--soft); letter-spacing: -.03em; }
+#heat.off { opacity: 0; }
 .page { flex: 1 0 auto; }
+
+/* ---------- The kiln floor: a bank of coals that takes heat from the bottom up ---------- */
+#bed { flex: none; height: 112px; overflow: hidden; pointer-events: none; }
+#bed svg { display: block; width: 100%; height: 100%; }
+#bed g { transition: fill .7s linear; }
 @media (min-width: 640px) {
-  .bar { display: flex; align-items: center; justify-content: space-between; padding: 0 24px; }
-  .wordmark { align-self: auto; padding: 0; font-size: 18px; line-height: 60px; }
-  #nav { gap: 36px; padding: 0; }
-  #nav a { font-size: 15px; }
+  .bar { height: 64px; padding: 0 24px; }
+  .wordmark { font-size: 19px; }
+  #heat { font-size: 17px; gap: 12px; }
+  #open-menu { font-size: 16px; }
+  #bed { height: 168px; }
 }
+@media (max-height: 540px) { #bed { display: none; } } /* room for the phone keyboard */
 
 /* ---------- Page: the game between two invisible ad columns ---------- */
 .page { display: grid; grid-template-columns: minmax(0, 560px); justify-content: center; }
@@ -60,7 +66,7 @@ ol { padding: 0; list-style: none; }
   .rail { position: sticky; top: 24px; display: block; width: 160px; height: 600px; margin-top: 24px; overflow: hidden; }
 }
 
-/* ---------- Screens share one cell. Leaving screens go up, because the player is going down. ---------- */
+/* ---------- Screens share one cell. Leaving screens go up, the way heat does. ---------- */
 .screen { grid-area: 1 / 1; animation: rise .5s var(--lock) .12s both; }
 .screen.leaving { opacity: 0; transform: translateY(-48px); animation: none; pointer-events: none; transition: opacity .2s linear, transform .3s cubic-bezier(.6, 0, .9, .4); }
 @keyframes rise { from { opacity: 0; transform: translateY(40px); } }
@@ -73,10 +79,10 @@ ol { padding: 0; list-style: none; }
 .quiet:enabled:hover { color: var(--text); text-decoration: underline; text-underline-offset: 4px; }
 .quiet:disabled { color: #6F6861; cursor: default; }
 
-/* ---------- Intro: the title stands on the ground line ---------- */
-#intro { display: flex; flex-direction: column; align-items: center; align-self: stretch; padding: clamp(28px, 13vh, 150px) 0 4px; text-align: center; }
+/* ---------- Intro ---------- */
+#intro { display: flex; flex-direction: column; align-items: center; align-self: stretch; padding: clamp(28px, 12vh, 130px) 0 4px; text-align: center; }
 #intro h1 { font-size: clamp(76px, 24vw, 148px); font-weight: 900; line-height: .74; letter-spacing: -.055em; margin-left: -.055em; }
-#edition { margin-top: 52px; color: var(--soft); font-size: 14px; }
+#edition { margin-top: 40px; color: var(--soft); font-size: 14px; }
 .rules { margin: 20px 0 34px; font-size: 18px; line-height: 1.75; }
 #practice { margin-top: auto; }
 #intro.boot { animation: none; }
@@ -89,23 +95,19 @@ ol { padding: 0; list-style: none; }
 
 /* ---------- Game ---------- */
 #game { position: relative; padding-bottom: 16px; text-align: center; }
-.telemetry { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px; height: 34px; font-size: 14px; white-space: nowrap; }
-#layer { text-align: left; font-weight: 600; }
-#seconds { color: var(--amber); font-size: 15px; }
-#depth { text-align: right; font-size: 13px; letter-spacing: -.03em; color: var(--soft); }
+#seconds { height: 26px; padding-top: 4px; color: var(--amber); font-size: 15px; line-height: 22px; }
 .time { height: 2px; background: #FFFFFF17; }
 #fill { height: 100%; background: var(--amber); transform-origin: 0 50%; will-change: transform; }
 .urgent #fill { background: var(--red); }
 .urgent #seconds { color: var(--red); }
 
-/* Depth gauge: the five layers at their true spacing between the surface and the core */
-.gauge { position: absolute; top: 52px; bottom: 74px; left: 0; width: 14px; }
-.gauge::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 1px; background: #FFFFFF2E; }
-.gauge li { position: absolute; left: 0; width: 8px; height: 1px; background: #FFFFFF55; transition: transform .3s var(--lock), background .2s linear; transform-origin: 0 50%; }
-.gauge .cleared { height: 3px; background: var(--steel); margin-top: -1px; }
+/* Thermometer: five notches at their true spacing from 0 to 4,000°F */
+.gauge { position: absolute; top: 40px; bottom: 74px; left: 0; width: 14px; }
+.gauge::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 2px; background: #FFFFFF1F; }
+.gauge i { position: absolute; inset: 0 auto 0 0; width: 2px; background: var(--amber); transform-origin: 50% 100%; transition: transform .8s var(--haul); }
+.gauge li { position: absolute; left: 5px; width: 7px; height: 1px; background: #FFFFFF55; transition: background .2s linear; }
+.gauge .cleared { height: 3px; margin-top: -1px; background: var(--steel); }
 .gauge .missed { background: #FFFFFF2E; }
-.gauge i { position: absolute; inset: 0 auto 0 0; transition: transform .8s var(--haul); }
-.gauge i::after { content: ""; position: absolute; top: -5px; left: 0; border: 5px solid transparent; border-left: 8px solid var(--amber); }
 
 #stage { padding: 0 24px; animation: arrive .42s var(--lock) both; }
 #stage.leaving { opacity: 0; transform: translateY(-56px); animation: none; transition: opacity .15s linear, transform .17s cubic-bezier(.6, 0, .9, .4); }
@@ -141,17 +143,17 @@ ol { padding: 0; list-style: none; }
 #strip li { position: relative; height: 27px; color: var(--soft); line-height: 27px; transition: transform .16s var(--lock), color .16s linear; }
 #strip li::after { content: ""; position: absolute; top: 12px; left: 4px; right: 4px; height: 2px; background: var(--rust); transform: scaleX(0); transform-origin: 0 50%; }
 #strip .used { color: #FFFFFF; font-weight: 700; }
-#strip .burned { color: #8A5443; font-weight: 400; transform: translateY(2px); }
+#strip .burned { color: #A0634F; font-weight: 400; transform: translateY(2px); }
 #strip .burned::after { transform: scaleX(1); transition: transform .18s var(--lock); }
 #strip .used.burned, #strip .used.burned::after { transition-delay: .14s; }
 #strip .flash { color: #FF7A66; }
 .actions { display: flex; justify-content: center; gap: 28px; margin-top: 4px; }
 
 /* ---------- Summary ---------- */
-#summary { padding: clamp(32px, 8vh, 84px) 0 72px; }
-.score { display: flex; justify-content: center; gap: clamp(36px, 12vw, 72px); }
+#summary { padding: clamp(28px, 7vh, 72px) 0 56px; }
+.score { display: flex; justify-content: center; gap: clamp(28px, 9vw, 72px); }
 .score p { font-size: 15px; color: var(--soft); }
-.score b { display: block; color: var(--text); font-size: clamp(56px, 17vw, 80px); font-weight: 800; line-height: 1; letter-spacing: -.045em; white-space: nowrap; }
+.score b { display: block; color: var(--text); font-size: clamp(44px, 13.5vw, 76px); font-weight: 800; line-height: 1.1; letter-spacing: -.045em; white-space: nowrap; }
 .score small { font-size: .5em; font-weight: 600; letter-spacing: 0; color: var(--soft); }
 .when { margin-top: 26px; text-align: center; font-size: 14px; color: var(--soft); }
 #rounds { position: relative; margin: 44px 0 36px; }
@@ -171,34 +173,67 @@ ol { padding: 0; list-style: none; }
 #blocked { display: grid; gap: 8px; width: 100%; }
 textarea { width: 100%; padding: 12px; border: 1px solid var(--faint); background: #0B0605; font-size: 16px; }
 
-/* ---------- How to Play, About, Contact, Privacy ---------- */
-.doc { padding: 12px 0 40px; font-size: 17px; line-height: 1.65; }
-.doc h1 { margin: 20px 0 12px; font-size: clamp(38px, 11vw, 56px); font-weight: 800; line-height: 1.05; letter-spacing: -.04em; outline: 0; }
-.doc h2 { margin: 36px 0 6px; font-size: 20px; font-weight: 700; line-height: 1.3; letter-spacing: -.01em; }
+/* ---------- Menu: an iron door that slides in from the right ---------- */
+#menu { position: fixed; inset: 0; z-index: 10; }
+#scrim { position: absolute; inset: 0; background: #0C0A09B8; animation: fade .25s linear both; }
+#door { position: absolute; inset: 0 0 0 auto; display: flex; flex-direction: column; width: min(100%, 540px); border-left: 1px solid var(--iron); background: #191716; animation: door .38s var(--lock) both; }
+#menu.closing { pointer-events: none; }
+#menu.closing #scrim { opacity: 0; animation: none; transition: opacity .2s linear; }
+#menu.closing #door { transform: translateX(100%); animation: none; transition: transform .24s cubic-bezier(.6, 0, .9, .4); }
+@keyframes fade { from { opacity: 0; } }
+@keyframes door { from { transform: translateX(100%); } }
+.door-top { display: flex; align-items: center; justify-content: space-between; min-height: 60px; padding: 0 20px; font-size: 15px; }
+#close-menu { min-height: 44px; color: var(--text); font-weight: 600; }
+#close-menu:hover { text-decoration: underline; text-underline-offset: 4px; }
+#paused { color: var(--soft); }
+.tabs { display: grid; grid-template-columns: repeat(4, auto); border: solid var(--iron); border-width: 1px 0; }
+.tabs button { position: relative; min-height: 48px; padding: 0 4px; color: var(--soft); font-size: 15px; white-space: nowrap; }
+.tabs button + button { border-left: 1px solid var(--iron); }
+.tabs button:hover { color: var(--text); }
+.tabs [aria-selected="true"], .tabs [aria-selected="true"]:hover { color: var(--amber); font-weight: 600; }
+.tabs [aria-selected="true"]::after { content: ""; position: absolute; inset: auto 0 -1px; height: 2px; background: var(--amber); }
+.tabs :focus-visible { outline-offset: -4px; }
+@media (max-width: 519px) { .tabs i { display: none; } }
+.tabs i { font-style: normal; }
+#panels { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 0 20px calc(48px + env(safe-area-inset-bottom)); }
+.doc { font-size: 16px; line-height: 1.65; outline: 0; }
+.doc:not([hidden]) { animation: fade .2s linear both; }
+.doc h1 { margin: 28px 0 12px; font-size: 34px; font-weight: 800; line-height: 1.1; letter-spacing: -.03em; }
+.doc h2 { margin: 32px 0 6px; font-size: 18px; font-weight: 700; line-height: 1.3; }
 .doc p, .doc li { color: #CFC7BD; text-wrap: pretty; }
-.doc p + p, .doc p + ul, .doc ul + p { margin-top: 14px; }
-.doc .lead { color: var(--text); font-size: 20px; line-height: 1.5; }
+.doc p + p, .doc p + ul, .doc ul + p { margin-top: 12px; }
+.doc .lead { color: var(--text); font-size: 18px; line-height: 1.5; }
 .doc ul { padding-left: 20px; }
 .doc li + li { margin-top: 8px; }
 .doc b { color: var(--text); }
 .doc p a, .doc li a { color: var(--text); text-underline-offset: 3px; overflow-wrap: anywhere; }
 .doc .hint { color: var(--soft); font-size: 15px; }
-.back { padding: 0; }
-.back:last-child { margin-top: 36px; }
-#contact-form { display: grid; gap: 22px; margin-top: 44px; }
+.steps li { padding: 24px 0; border-bottom: 1px solid var(--iron); }
+.steps li:last-child { border: 0; }
+.steps li + li { margin: 0; }
+.doc .steps h2 { margin: 16px 0 4px; }
+.show { display: flex; align-items: center; min-height: 34px; font-size: 22px; }
+.show u { position: relative; width: 28px; color: #A0634F; text-align: center; text-decoration: none; }
+.show u::after { content: ""; position: absolute; inset: calc(50% - 1px) 4px auto; height: 2px; background: var(--rust); }
+.show s { width: 28px; text-align: center; text-decoration: none; }
+.show .line { flex: 1; height: 2px; margin-right: 16px; background: linear-gradient(90deg, var(--amber) 62%, #FFFFFF1F 0); }
+.show .live { color: var(--amber); }
+.show .gap { width: 20px; }
+.show small { font-size: 14px; color: var(--soft); }
+#contact-form { display: grid; gap: 22px; margin-top: 36px; }
 #contact-form label { display: grid; gap: 2px; color: var(--soft); font-size: 15px; }
 #contact-form input, #contact-form select, #contact-form textarea { width: 100%; min-height: 46px; padding: 8px 0; border: 0; border-bottom: 2px solid var(--faint); border-radius: 0; outline: 0; background: none; color: var(--text); caret-color: var(--amber); font-size: 18px; line-height: 1.5; }
-#contact-form option { background: #171311; }
+#contact-form option { background: #191716; }
 #contact-form textarea { resize: vertical; }
 #contact-form :is(input, select, textarea):focus { border-color: var(--amber); }
 #contact-form .main { justify-self: start; }
 #drafted { margin-top: 24px; }
+.holding #stage { visibility: hidden; }
 
 /* From 640px there is no phone keyboard to make room for */
 @media (min-width: 640px) {
-  .telemetry { height: 52px; font-size: 16px; }
-  #seconds { font-size: 18px; } #depth { font-size: 15px; }
-  .gauge { top: 84px; bottom: 96px; }
+  #seconds { height: 34px; padding-top: 8px; font-size: 18px; }
+  .gauge { top: 60px; bottom: 96px; }
   #prompt { min-height: 250px; padding: 64px 0 40px; font-size: 36px; }
   #answer { height: 74px; }
   #answer, #word { font-size: calc(50px * min(1, 10 / var(--n, 1))); }
@@ -212,17 +247,12 @@ textarea { width: 100%; padding: 12px; border: 1px solid var(--faint); backgroun
 </style>
 </head>
 <body>
-<div id="earth" aria-hidden="true"></div>
 <div class="app">
 
 <header class="bar">
   <a class="wordmark" id="wordmark" href="#" aria-label="CINDER, back to the game">CINDER</a>
-  <nav id="nav" aria-label="Site">
-    <a href="#how">How to Play</a>
-    <a href="#about">About</a>
-    <a href="#privacy">Privacy</a>
-    <a href="#contact">Contact</a>
-  </nav>
+  <div id="heat" class="off"><b id="stage-name"></b><span class="mono" id="degrees"></span></div>
+  <button type="button" id="open-menu" aria-haspopup="dialog">Menu</button>
 </header>
 
 <div class="page">
@@ -236,7 +266,7 @@ textarea { width: 100%; padding: 12px; border: 1px solid var(--faint); backgroun
       <h1>CINDER</h1>
       <p class="mono" id="edition"></p>
       <ol class="rules">
-        <li>Five layers down, 25 seconds each.</li>
+        <li>Five stages, 25 seconds each.</li>
         <li>Every letter you use burns.</li>
         <li>Each prompt hides one Perfect Forge.</li>
       </ol>
@@ -245,9 +275,9 @@ textarea { width: 100%; padding: 12px; border: 1px solid var(--faint); backgroun
     </main>
 
     <main class="screen" id="game" hidden>
-      <div class="telemetry"><span id="layer"></span><span class="mono" id="seconds" aria-hidden="true"></span><span class="mono" id="depth"></span></div>
       <div class="time" role="timer" aria-label="25 seconds per prompt"><div id="fill"></div></div>
-      <ol class="gauge" id="gauge" aria-hidden="true"><li></li><li></li><li></li><li></li><li></li><i id="marker"></i></ol>
+      <p class="mono" id="seconds" aria-hidden="true"></p>
+      <ol class="gauge" id="gauge" aria-hidden="true"><li></li><li></li><li></li><li></li><li></li><i id="mercury"></i></ol>
       <div id="stage">
         <h2 id="prompt"></h2>
         <form id="form" autocomplete="off">
@@ -268,8 +298,8 @@ textarea { width: 100%; padding: 12px; border: 1px solid var(--faint); backgroun
 
     <main class="screen" id="summary" hidden>
       <div class="score">
+        <p><b id="peak"></b>Peak Temperature</p>
         <p><b id="tally"></b>Perfect Forges</p>
-        <p><b id="cleared"></b>Rounds Cleared</p>
       </div>
       <p class="when"><span id="record"></span><br><span class="mono" id="next"></span></p>
       <ol id="rounds"></ol>
@@ -284,72 +314,75 @@ textarea { width: 100%; padding: 12px; border: 1px solid var(--faint); backgroun
       </div>
     </main>
 
-    <!-- ==================== Pages ==================== -->
-    <main class="screen doc" id="page-how" hidden>
-      <button type="button" class="quiet back">← Back to Game</button>
-      <h1 tabindex="-1">How to Play</h1>
-      <p class="lead">You have five prompts, 26 letters and 25 seconds a prompt. Get from the surface to the Earth’s core.</p>
-      <h2>Clear a layer</h2>
-      <p>Each layer gives you one wide-open prompt, such as a movie, a band or a noodle dish. Type any one-word answer that fits and press Enter. Any accepted answer clears the layer. Rare words and fast fingers earn nothing extra.</p>
-      <h2>Your letters burn</h2>
-      <p>Every letter in an accepted answer is burned for the rest of the run. Answer JAWS and you have no J, A, W or S for the layers below. Using a letter twice in the same word is fine, so JAZZ costs you only J, A and Z.</p>
-      <p>Wrong guesses burn nothing. Skipping or running out of time misses the layer, but costs no letters.</p>
-      <h2>One reset</h2>
-      <p>Once per run, Reset Letters brings back all 26. Saving it for a lower layer usually pays off.</p>
-      <h2>The Perfect Forge</h2>
-      <p>Each prompt has one secret answer, the Perfect Forge. Hitting it is the only way to score, so a run ends between 0/5 and 5/5. All five are revealed on the results screen.</p>
-      <h2>Daily and practice runs</h2>
-      <p>The daily run changes at midnight where you are, and finishing it on consecutive days builds a streak. Practice runs mix prompts at random. Play as many as you like, because they never affect your streak.</p>
-      <button type="button" class="quiet back">← Back to Game</button>
-    </main>
+    <noscript><p>CINDER needs JavaScript to run.</p></noscript>
+  </div>
 
-    <main class="screen doc" id="page-about" hidden>
-      <button type="button" class="quiet back">← Back to Game</button>
-      <h1 tabindex="-1">About Us</h1>
-      <p class="lead">CINDER is an independent daily word and trivia game that you play in your browser. It asks what you know, then makes you pay for it in letters.</p>
-      <h2>Why it works the way it does</h2>
-      <p>Most trivia has one right answer, and you either know it or you don’t. Every CINDER prompt has at least a hundred. Name a one-word movie, a rapper, a wrestler, a snack from your childhood. The people who do well aren’t the ones who studied. They’re the ones who spent years caring about something oddly specific.</p>
-      <p>The catch is that every letter you use is gone for the rest of the run. TITANIC is a perfectly good movie, but once A and I are ash, the next prompt looks very different. So the obvious answer is often the expensive one, and a short, strange answer can save you two layers later.</p>
-      <h2>The descent</h2>
-      <p>A daily run goes down through five layers of the Earth: the Surface Crust, the Basalt Shelf, the Magma Conduit, the Lower Mantle and the Inner Core. Each layer is one prompt and 25 seconds. The ground gets darker and hotter as you go, and so does the state of your alphabet. You can restore your letters once.</p>
-      <p>Hidden in every prompt is a single secret answer called the Perfect Forge. It’s the only thing that scores, and it’s meant to be hard to find. That’s what makes finding one worth telling somebody about.</p>
+  <!-- RIGHT AD COLUMN, 160 x 600. Invisible until you paste ad code inside. Shown at 1024px and wider. -->
+  <aside class="rail" data-ad-slot="right-rail"></aside>
+
+</div>
+
+<footer id="bed" aria-hidden="true"></footer>
+</div>
+
+<!-- ==================== Menu ==================== -->
+<div id="menu" role="dialog" aria-modal="true" aria-label="Menu" hidden>
+  <div id="scrim"></div>
+  <div id="door">
+    <div class="door-top"><span id="paused" role="status"></span><button type="button" id="close-menu">Close</button></div>
+    <div class="tabs" id="tabs" role="tablist" aria-label="Sections">
+      <button type="button" role="tab" id="tab-how" aria-controls="panel-how">How to Play</button>
+      <button type="button" role="tab" id="tab-about" aria-controls="panel-about">About<i> Us</i></button>
+      <button type="button" role="tab" id="tab-privacy" aria-controls="panel-privacy">Privacy<i> Policy</i></button>
+      <button type="button" role="tab" id="tab-contact" aria-controls="panel-contact">Contact<i> Us</i></button>
+    </div>
+    <div id="panels">
+
+    <section class="doc" id="panel-how" role="tabpanel" aria-labelledby="tab-how" tabindex="-1" hidden>
+      <h1>How to Play</h1>
+      <ol class="steps">
+        <li>
+          <div class="show mono" aria-hidden="true"><span class="line"></span><span class="live">15.5</span></div>
+          <h2>25 seconds a prompt</h2>
+          <p>Type any one word that fits and press Enter. Every accepted answer clears the stage, however common it is. Run out of time and you miss the stage, but lose no letters.</p>
+        </li>
+        <li>
+          <div class="show mono" aria-hidden="true"><u>J</u><u>A</u><u>W</u><u>S</u><s>B</s><s>T</s></div>
+          <h2>Your letters burn</h2>
+          <p>Answer JAWS and J, A, W and S are gone for the stages after it. Repeating a letter inside one word is fine, so JAZZ costs only J, A and Z.</p>
+        </li>
+        <li>
+          <div class="show mono" aria-hidden="true"><s>J</s><s>A</s><s>W</s><s>S</s><s>B</s><s>T</s><span class="gap"></span><small>1 Left</small></div>
+          <h2>One reset per run</h2>
+          <p>Reset Letters brings back all 26, once. The later stages are where you’ll want it.</p>
+        </li>
+        <li>
+          <div class="show mono" aria-hidden="true"><span class="live">+1</span><span class="gap"></span><small>One secret answer per prompt</small></div>
+          <h2>The Perfect Forge</h2>
+          <p>Each prompt hides one secret answer. Hitting it is the only way to score, from 0/5 to 5/5. All five are revealed when the run ends.</p>
+        </li>
+      </ol>
+    </section>
+
+    <section class="doc" id="panel-about" role="tabpanel" aria-labelledby="tab-about" tabindex="-1" hidden>
+      <h1>About Us</h1>
+      <p class="lead">CINDER is an independent daily word game about pop culture, lateral thinking and running out of letters. You play it in your browser, for free.</p>
+      <h2>Feed the kiln</h2>
+      <p>Every run is a firing. It starts at Kindling, 1,100°F, and climbs through Red Heat, Yellow Heat and White Heat to Pure Smelt at 4,000°F. Each stage is one prompt and 25 seconds. The word you type goes into the fire as fuel, and its letters go with it.</p>
+      <p>That’s the whole tension. TITANIC is a perfectly good movie, but once A and I are ash, the next prompt looks very different. The obvious answer is often the expensive one, and a short, strange answer can save you two stages later.</p>
+      <h2>Trivia with more than one right answer</h2>
+      <p>Most trivia has one right answer, and you either know it or you don’t. Every CINDER prompt has at least a hundred. Name a one-word movie, a rapper, a wrestler, a snack from your childhood. It rewards the years you’ve spent caring about something oddly specific.</p>
+      <p>Hidden in each prompt is a single secret answer called the Perfect Forge. It’s the only thing that scores, and it’s meant to be hard to find. That’s what makes finding one worth telling somebody about.</p>
       <h2>A run a day, on your own clock</h2>
-      <p>The daily run resets at midnight in your own time zone, not ours. Everyone playing on the same calendar date gets the same five prompts, so you can compare results without spoiling anything. The share button copies which layers you cleared and never which words you used.</p>
+      <p>The daily run resets at midnight in your own time zone, not ours. Everyone playing on the same calendar date gets the same five prompts. The share button copies how hot you got and which stages you cleared, and never the words you used.</p>
       <h2>Free, fast and no account</h2>
-      <p>We think a daily game should open instantly and ask nothing of you. CINDER has no paywall, no required account and nothing to install. The whole game is one small web page, and your streak is kept in your own browser. Advertising is how we pay for keeping it free, and our <a href="#privacy">Privacy Policy</a> explains what that involves.</p>
+      <p>We think a daily game should open instantly and ask nothing of you. CINDER has no paywall, no required account and nothing to install, and your streak is kept in your own browser. Advertising is how we pay for keeping it free. Our <a href="#privacy">Privacy Policy</a> explains what that involves.</p>
       <h2>Help us make it better</h2>
       <p>The answer lists are large, but no list knows everything. If CINDER turned down something you know is right, or you have a prompt you’d love to see, <a href="#contact">tell us about it</a>.</p>
-      <button type="button" class="quiet back">← Back to Game</button>
-    </main>
+    </section>
 
-    <main class="screen doc" id="page-contact" hidden>
-      <button type="button" class="quiet back">← Back to Game</button>
-      <h1 tabindex="-1">Contact Us</h1>
-      <p class="lead">Email us at <a data-email href="mailto:contact@cinderdaily.com">contact@cinderdaily.com</a>, or fill in the form and it will write the email for you.</p>
-      <h2>Your answer should have counted?</h2>
-      <p>Send us the prompt, the word you typed and, if you can, a link that shows it fits. A Wikipedia article, an official site or a store page is plenty. Answers have to be a single word, or a name normally written as one.</p>
-      <h2>Found a bug?</h2>
-      <p>Tell us what happened, what you expected, and which device and browser you were using. A screenshot helps.</p>
-      <h2>Have a prompt in mind?</h2>
-      <p>The best prompts are broad enough for at least 60 one-word answers and need no riddle to understand. If you have an idea for the Perfect Forge too, include it.</p>
-      <form id="contact-form">
-        <label>Name<input name="name" type="text" required maxlength="80" autocomplete="name"></label>
-        <label>Email<input name="email" type="email" required maxlength="120" autocomplete="email"></label>
-        <label>Topic<select name="topic"><option>Bug Report</option><option>Prompt Suggestion</option><option>General</option></select></label>
-        <label>Message<textarea name="message" rows="6" required maxlength="1500"></textarea></label>
-        <button type="submit" class="main">Write the Email</button>
-        <p class="hint">This opens a draft in your email app. Nothing is sent until you press send there.</p>
-      </form>
-      <div id="drafted" role="status" hidden>
-        <p><b>Your draft is ready.</b> Check your email app and press send. If nothing opened, copy the message and send it to <a data-email href="mailto:contact@cinderdaily.com">contact@cinderdaily.com</a>.</p>
-        <button type="button" class="quiet" id="copy-message">Copy Message</button>
-      </div>
-      <button type="button" class="quiet back">← Back to Game</button>
-    </main>
-
-    <main class="screen doc" id="page-privacy" hidden>
-      <button type="button" class="quiet back">← Back to Game</button>
-      <h1 tabindex="-1">Privacy Policy</h1>
+    <section class="doc" id="panel-privacy" role="tabpanel" aria-labelledby="tab-privacy" tabindex="-1" hidden>
+      <h1>Privacy Policy</h1>
       <p class="hint">Last Updated: December 2026</p>
       <p class="lead">CINDER has no accounts, and we don’t keep a database of players. Your progress stays in your browser. The advertising that pays for the game does involve cookies set by other companies, and this page explains how that works and how to turn personalized ads off.</p>
 
@@ -396,17 +429,36 @@ textarea { width: 100%; padding: 12px; border: 1px solid var(--faint); backgroun
 
       <h2>Changes and questions</h2>
       <p>If this policy changes, we’ll post the new version here and update the date at the top. For questions, email <a data-email href="mailto:contact@cinderdaily.com">contact@cinderdaily.com</a>.</p>
-      <button type="button" class="quiet back">← Back to Game</button>
-    </main>
+    </section>
 
-    <noscript><style>.doc[hidden] { display: block !important; }</style><p>CINDER needs JavaScript to run.</p></noscript>
+    <section class="doc" id="panel-contact" role="tabpanel" aria-labelledby="tab-contact" tabindex="-1" hidden>
+      <h1>Contact Us</h1>
+      <p class="lead">Email us at <a data-email href="mailto:contact@cinderdaily.com">contact@cinderdaily.com</a>, or fill in the form and it will write the email for you.</p>
+      <h2>Your answer should have counted?</h2>
+      <p>Send us the prompt, the word you typed and, if you can, a link that shows it fits. A Wikipedia article, an official site or a store page is plenty. Answers have to be a single word, or a name normally written as one.</p>
+      <h2>Found a bug?</h2>
+      <p>Tell us what happened, what you expected, and which device and browser you were using. A screenshot helps.</p>
+      <h2>Have a prompt in mind?</h2>
+      <p>The best prompts are broad enough for at least 60 one-word answers and need no riddle to understand. If you have an idea for the Perfect Forge too, include it.</p>
+      <form id="contact-form">
+        <label>Name<input name="name" type="text" required maxlength="80" autocomplete="name"></label>
+        <label>Email<input name="email" type="email" required maxlength="120" autocomplete="email"></label>
+        <label>Topic<select name="topic"><option>Bug Report</option><option>Prompt Suggestion</option><option>General</option></select></label>
+        <label>Message<textarea name="message" rows="6" required maxlength="1500"></textarea></label>
+        <button type="submit" class="main">Write the Email</button>
+        <p class="hint">This opens a draft in your email app. Nothing is sent until you press send there.</p>
+      </form>
+      <div id="drafted" role="status" hidden>
+        <p><b>Your draft is ready.</b> Check your email app and press send. If nothing opened, copy the message and send it to <a data-email href="mailto:contact@cinderdaily.com">contact@cinderdaily.com</a>.</p>
+        <button type="button" class="quiet" id="copy-message">Copy Message</button>
+      </div>
+    </section>
+
+    </div>
   </div>
-
-  <!-- RIGHT AD COLUMN, 160 x 600. Invisible until you paste ad code inside. Shown at 1024px and wider. -->
-  <aside class="rail" data-ad-slot="right-rail"></aside>
-
 </div>
-</div>
+
+<noscript><style>#menu[hidden], .doc[hidden] { display: block !important; } #menu, #door { position: static; } .tabs, .door-top, #scrim, #contact-form { display: none; }</style></noscript>
 <script>
 'use strict';
 /* ==================== Questions ====================
@@ -786,6 +838,7 @@ const currentStreak = () => (stats.lastDay && daysSinceEpoch(today()) - daysSinc
    Each round is { id, result: 'perfect' | 'cleared' | 'skipped' | 'time', word, burned } */
 let run;
 let notice = null;       // { text, invalid, until }
+let menuTab = null;      // the menu tab that is open, if any
 let timers = [];
 
 const later = (fn, ms) => timers.push(setTimeout(fn, ms));
@@ -833,11 +886,11 @@ function startRound() {
   $('answer').value = '';
   replay($('stage'), 'leaving');
   drawGame();
-  if (page) pauseRound(); // a page was opened during the drop
+  if (menuTab) pauseRound(); // the menu was opened between stages
   else runClock();
 }
 
-/* Opening a page mid-round stops the clock and hides the prompt. The time left is saved with the run. */
+/* Opening the menu mid-round stops the clock and hides the prompt. The time left is saved with the run. */
 function pauseRound() {
   if (run.phase !== 'play' || run.left) return;
   run.left = Math.max(1, run.deadline - Date.now());
@@ -859,7 +912,7 @@ function addRound(result) {
   notice = null;
 }
 
-/* Ends the round: the word burns away, or the prompt dims, then straight down to the next layer. It never says whether the answer was the
+/* Ends the round: the word burns away, or the prompt dims, then straight up to the next stage. It never says whether the answer was the
    Perfect Forge. That waits for the summary. */
 function endRound(result) {
   clearTimers();
@@ -875,7 +928,7 @@ function endRound(result) {
   }
   const hold = word && !calm() ? ASH_MS : FADE_MS;
   if (run.rounds.length < ROUNDS) {
-    later(() => { $('stage').classList.add('leaving'); descend(run.rounds.length + 1); }, hold);
+    later(() => { $('stage').classList.add('leaving'); setHeat(run.rounds.length + 1); }, hold);
     later(startRound, hold + SLIDE_MS);
     return;
   }
@@ -990,36 +1043,32 @@ function drawWord() {
 }
 
 /* Cross-fades to a screen. The new screen is live at once, because phones only open the keyboard
-   when the field is focused inside the tap itself. While a page is open the change waits underneath it. */
-let base = 'intro';   // the game screen in use: intro, game or summary
-let page = null;      // the page open over it, if any
+   when the field is focused inside the tap itself. */
+let base = 'intro';   // the screen in use: intro, game or summary
 function show(name) {
   base = name;
-  if (!page) reveal(name);
-}
-function reveal(name) {
   for (const screen of document.querySelectorAll('.screen:not([hidden])')) {
     if (screen.id === name) continue;
     screen.classList.add('leaving');
     screen.inert = true;
     setTimeout(() => { if (screen.classList.contains('leaving')) screen.hidden = true; }, calm() ? 0 : 220);
   }
-  ({ intro: drawIntro, game: drawGame, summary: drawSummary })[name]?.();
+  ({ intro: drawIntro, game: drawGame, summary: drawSummary })[name]();
   const next = $(name);
   next.classList.remove('leaving');
   next.inert = false;
   next.hidden = false;
   scrollTo(0, 0);
-  drawEarth();
-  $('earth').classList.toggle('dim', !!page);
-  descend(base === 'intro' ? 0 : base === 'summary' ? ROUNDS : Math.min(ROUNDS, run.rounds.length + 1));
+  drawBed();
+  $('heat').classList.toggle('off', name !== 'game');
+  setHeat(name === 'intro' ? 0 : name === 'summary' ? ROUNDS : Math.min(ROUNDS, run.rounds.length + 1));
 }
 const focusAnswer = () => $('answer').focus({ preventScroll: true });
 
 /* Opens the game. With a run already on the clock it resumes; otherwise the next round starts. */
 function openGame() {
   show('game');
-  focusAnswer();
+  if (!menuTab) focusAnswer();
   if (run.phase !== 'play') return startRound();
   resumeRound();
   $('answer').value = run.word;
@@ -1060,7 +1109,7 @@ const title = () => (run.mode === 'daily' ? `Daily Run #${puzzleNumber(run.day)}
 
 function drawIntro() {
   const streak = currentStreak();
-  setText('begin', run.phase === 'done' ? 'See Today’s Results' : run.rounds.length ? `Continue at ${metres(LAYERS[run.rounds.length].depth)}` : 'Begin Descent');
+  setText('begin', run.phase === 'done' ? 'See Today’s Results' : run.rounds.length ? `Continue at ${STAGES[run.rounds.length].name}` : 'Light the Kiln');
   setText('edition', `${title()}${streak ? ` · Streak ${streak}` : ''}`);
 }
 
@@ -1077,7 +1126,7 @@ function drawGame() {
   if (accepted) $('answer').value = last.word;
   drawWord();
   // During play every accepted answer is steel blue, so the gauge can't give a Perfect Forge away.
-  LAYERS.forEach((_, i) => { const r = run.rounds[i]; $('gauge').children[i].className = !r ? '' : r.word ? 'cleared' : 'missed'; });
+  STAGES.forEach((_, i) => { const r = run.rounds[i]; $('gauge').children[i].className = !r ? '' : r.word ? 'cleared' : 'missed'; });
 
   let status = '';
   if (last) status = accepted ? 'Cleared' : OUTCOME[last.result];
@@ -1097,20 +1146,27 @@ function drawGame() {
   }
 }
 
+/* The hottest stage the player cleared. A run with no accepted answers never lit the kiln. */
+const peakReached = () => {
+  const last = run.rounds.findLastIndex((r) => r.word);
+  return last < 0 ? 'Unlit' : degrees(STAGES[last].heat);
+};
+
 function drawSummary() {
   const daily = run.mode === 'daily', streak = currentStreak();
   $('tally').replaceChildren(String(forgeCount()), make('small', '', ` / ${ROUNDS}`));
-  $('cleared').replaceChildren(String(run.rounds.filter((r) => r.word).length), make('small', '', ` / ${ROUNDS}`));
-  setText('record', daily ? `${title()} · Streak ${streak}, best ${stats.bestStreak}` : title());
+  setText('peak', peakReached());
+  const cleared = `${run.rounds.filter((r) => r.word).length} of ${ROUNDS} stages cleared`;
+  setText('record', daily ? `${title()} · ${cleared} · Streak ${streak}, best ${stats.bestStreak}` : `${title()} · ${cleared}`);
   setText('share', 'Share Results');
   setText('again', daily ? 'Practice Run' : 'Another Practice Run');
   $('blocked').hidden = true;
   drawCountdown();
 
   $('rounds').replaceChildren(...run.rounds.map((round, i) => {
-    const question = QUESTIONS.get(round.id), { name, depth } = LAYERS[i];
+    const question = QUESTIONS.get(round.id), { name, heat } = STAGES[i];
     return make('li', round.result === 'perfect' ? 'perfect' : round.word ? 'cleared' : 'missed',
-      make('div', 'place', make('span', '', name + (run.resetRound === i + 1 ? ', letters reset' : '')), make('span', 'mono', metres(depth))),
+      make('div', 'place', make('span', '', name + (run.resetRound === i + 1 ? ', letters reset' : '')), make('span', 'mono', degrees(heat))),
       make('p', 'asked', question.prompt),
       make('p', 'guess', round.word || OUTCOME[round.result]),
       make('p', 'secret', 'Perfect Forge: ', make('b', '', question.secret + '. '), make('span', '', question.note)));
@@ -1127,142 +1183,73 @@ function drawCountdown() {
 }
 setInterval(() => { if (!$('summary').hidden) drawCountdown(); }, 250);
 
-/* A title, then one line for each layer. No answers in it, so it is safe to share. */
+/* A title, then one line for each stage. No answers in it, so it is safe to share. */
 const MARK = { perfect: '◆', cleared: '■', skipped: '□', time: '□' };
 const resultsText = () => [
-  `CINDER ${title()}: ${forgeCount()}/${ROUNDS} Perfect Forge`,
-  ...run.rounds.map((r, i) => `${MARK[r.result]} ${metres(LAYERS[i].depth)} ${LAYERS[i].name}: ${r.result === 'perfect' ? 'Perfect Forge' : r.word ? 'cleared' : 'missed'}${run.resetRound === i + 1 ? ' (letters reset)' : ''}`),
+  `CINDER ${title()}: peak ${peakReached()}, ${forgeCount()}/${ROUNDS} Perfect Forges`,
+  ...run.rounds.map((r, i) => `${MARK[r.result]} ${degrees(STAGES[i].heat)} ${STAGES[i].name}: ${r.result === 'perfect' ? 'Perfect Forge' : r.word ? 'cleared' : 'missed'}${run.resetRound === i + 1 ? ' (letters reset)' : ''}`),
 ].join('\n');
 
-/* ==================== The descent ==================== */
-const LAYERS = [
-  { name: 'Surface Crust', depth: 400, heat: 1100, fill: '#23211F' },
-  { name: 'Basalt Shelf', depth: 1450, heat: 1850, fill: '#1E1B19' },
-  { name: 'Magma Conduit', depth: 2900, heat: 2700, fill: '#1B1411' },
-  { name: 'Lower Mantle', depth: 4800, heat: 3900, fill: '#160D0A' },
-  { name: 'The Inner Core', depth: 6371, heat: 5400, fill: '#100705' },
+/* ==================== The kiln ==================== */
+const STAGES = [
+  { name: 'Kindling', heat: 1100, room: '#201E1D' },
+  { name: 'Red Heat', heat: 1850, room: '#241D1A' },
+  { name: 'Yellow Heat', heat: 2500, room: '#281C17' },
+  { name: 'White Heat', heat: 3200, room: '#2C1B13' },
+  { name: 'Pure Smelt', heat: 4000, room: '#311A10' },
 ];
-const SKY = '#292A2D';
-const HAUL_MS = 800;       // the ground and the depth reading move together
-const metres = (n) => `${Math.round(n).toLocaleString('en-US')}m`;
-const reading = (depth, heat) => `${metres(depth)} · ${Math.round(heat).toLocaleString('en-US')}°F`;
+const COLD_ROOM = '#1D1D1F';
+const COALS = ['#2B2927', '#641F12', '#A93519', '#E5862B', '#F5C676', '#FFF0D2']; // cold to white hot
+const RISE_MS = 800;       // the reading, thermometer and coals climb together
+const degrees = (n) => `${Math.round(n).toLocaleString('en-US')}°F`;
 
-/* Draws all five layers as one tall SVG. Flat shapes only, and always the same ground at a given size. */
-const ground = { width: 0, height: 0, stops: [0], at: 0 };
-const fromTop = (node) => (node ? node.offsetTop + fromTop(node.offsetParent) : 0); // ignores animations
-function drawEarth() {
+/* Banks up the coals: flat stones in five depths, plus a few sparks that run one step hotter than the rest. */
+let heatNow = 0, bedWidth = 0;
+function drawBed() {
   const width = innerWidth;
-  // A phone keyboard shrinks the window. Keep the tallest height seen, so the ground doesn't jump.
-  const height = width === ground.width ? Math.max(ground.height, innerHeight) : innerHeight;
-  const onIntro = !$('intro').hidden; // only then can the ground line be set under the title
-  if (width === ground.width && height === ground.height && (ground.measured || !onIntro)) return;
-  const title = document.querySelector('#intro h1');
-  const top = onIntro ? fromTop(title) + title.offsetHeight : ground.tops?.[0] ?? height * .4;
-  const tops = LAYERS.map((_, i) => top + i * (height * .9 + 36));
-  const total = tops[4] + height + 60;
-  const random = seededRandom(71), between = (a, b) => a + random() * (b - a), r = (n) => Math.round(n * 10) / 10;
-  const line = (points) => 'M' + points.map(([x, y]) => `${r(x)} ${r(y)}`).join('L');
-  // Room for the words: nothing busy is drawn behind the middle of the screen.
-  const clear = (x, y, top) => Math.abs(x - width / 2) < 330 && y < top + height * .74;
-
-  /* The top edge of each layer has its own character. */
-  const edges = [
-    (y) => { const p = []; for (let x = -10; x < width + 40; x += between(9, 34)) p.push([x, y + between(-1, 9)]); return p; },
-    (y) => { const p = []; for (let x = -20; x < width + 60;) { const w = between(34, 62), h = y + between(-16, 16); p.push([x, h], [x + w, h + between(-3, 3)]); x += w; } return p; },
-    (y) => { const p = []; for (let x = -10; x < width + 60; x += between(30, 90)) p.push([x, y + between(-20, 20)]); return p; },
-    (y) => { const p = []; for (let x = -10; x < width + 20; x += 12) p.push([x, y + 11 * Math.sin(x / 130) + 6 * Math.sin(x / 47)]); return p; },
-    (y) => { const p = [], R = Math.max(1500, width * 1.4); for (let x = -10; x < width + 20; x += 16) p.push([x, y - 20 + R - Math.sqrt(R * R - (x - width / 2) ** 2)]); return p; },
-  ].map((edge, i) => edge(tops[i]));
-
-  const path = (d, attributes) => `<path d="${d}" ${attributes}/>`;
-  const stroke = (color, w = 1) => `fill="none" stroke="${color}" stroke-width="${w}" stroke-linejoin="round"`;
-  const details = [
-    () => { // stones, thinning out with depth
-      let d = '';
-      for (let i = 0; i < width * height / 7000; i++) {
-        const x = between(0, width), y = tops[0] + 26 + height * .85 * random() ** 1.5, size = between(2, 9) + (random() > .88 ? between(6, 18) : 0), n = 5 + Math.floor(random() * 3);
-        if (clear(x, y, tops[0])) continue;
-        d += line([...Array(n)].map((_, k) => { const a = k / n * 6.283 + between(-.3, .3), s = size * between(.7, 1.1); return [x + Math.cos(a) * s * 1.35, y + Math.sin(a) * s * .8]; })) + 'Z';
-      }
-      return path(d, 'fill="#302D2A"');
-    },
-    () => { // basalt columns
-      let d = '';
-      edges[1].filter((_, i) => i % 2).forEach(([x, y]) => {
-        if (Math.abs(x - width / 2) < 330) y = tops[1] + height * between(.68, .84);
-        const bottom = tops[2] + 30, points = [[x, y]];
-        while (y < bottom) { y += between(60, 150); points.push([x + between(-3, 3), y]); if (random() > .55) d += line([[x, y], [x + between(20, 46), y + between(-7, 7)]]); }
-        d += line(points);
-      });
-      return path(d, stroke('#312B27', 1.5));
-    },
-    () => { // molten veins, keeping to the sides
-      let thin = '', wide = '';
-      const start = Math.max(24, width / 2 - 350);
-      for (const [side, count] of [[-1, 2], [1, 2]]) for (let k = 0; k < count; k++) {
-        let x = width / 2 + side * (start < 40 ? width * between(.38, .48) : between(350, width / 2)), y = tops[2] + (width > 760 ? between(-4, 14) : height * between(.5, .62));
-        const points = [[x, y]];
-        while (y < tops[3] + 20) {
-          y += between(14, 46); x += between(-22, 22);
-          if (clear(x, y, tops[2]) && width > 760) x = width / 2 + side * between(335, 350);
-          points.push([x, y]);
-          if (random() > .72) { let bx = x, by = y; const b = [[x, y]]; for (let j = 0; j < 4; j++) { bx += side * between(6, 26); by += between(8, 26); b.push([bx, by]); } thin += line(b); }
-        }
-        if (k || width < 760) thin += line(points); else wide += line(points);
-      }
-      return path(thin, stroke('#5A2816', 1.5)) + path(wide, stroke('#8A3D1B', 3));
-    },
-    () => { // slow convection
-      let d = '';
-      for (let y = tops[3] + 34, i = 0; y < tops[4] + 40; y += between(20, 34), i++) {
-        const points = [], a = between(6, 13), p = between(0, 6), gap = between(300, 460), low = tops[3] + height * .7;
-        for (let x = -10; x < width + 20; x += 14) {
-          const h = y + a * Math.sin(x / 130 + i * .12) + 5 * Math.sin(x / 47 + p);
-          if (h < low && Math.abs(x - width / 2) < gap) { if (points.length > 1) d += line(points); points.length = 0; } else points.push([x, h]);
-        }
-        if (points.length > 1) d += line(points);
-      }
-      return path(d, stroke('#2E1710', 1.5));
-    },
-    () => ['#190A06', '#240E08', '#32130A', '#451A0C'].map((color, i) => {
-      const R = Math.max(700, width * .75);
-      return `<circle cx="${r(width / 2)}" cy="${r(tops[4] + height * (.62 + i * .1) + R + 10)}" r="${r(R)}" fill="${color}"/>`;
-    }).join(''),
-  ];
-  const beds = LAYERS.map(({ fill }, i) => path(`${line(edges[i])}V${r(total)}H-20Z`, `fill="${fill}"`)
-    + details[i]() + path(line(edges[i]), stroke(['#4A4641', '#3A342F', '#5A2816', '#3B1C12', '#5C2410'][i], 1.5)));
-  $('earth').innerHTML = `<svg width="${width}" height="${r(total)}"><rect width="${width}" height="${r(total)}" fill="${SKY}"/>${beds.join('')}</svg>`;
-  Object.assign(ground, { width, height, tops, measured: onIntro || (ground.measured && width === ground.width), stops: [0, ...tops.map((y) => y + 24)] });
-  descend(ground.at, true);
+  if (width === bedWidth) return;
+  bedWidth = width;
+  const small = width < 640, height = small ? 112 : 168, size = small ? 26 : 34, random = seededRandom(29), between = (a, b) => a + random() * (b - a);
+  const beds = ['', '', '', '', '', ''];
+  for (let y = height + 4, row = 0; y > 0; y -= size * .72, row++) for (let x = (row % 2) * size / 2 - size / 2; x < width + size; x += size) {
+    const cx = x + between(-5, 5), cy = y + between(-4, 4), up = height - cy;
+    if (up > height * (.66 + .16 * Math.sin(cx / 170 + 1) + .09 * Math.sin(cx / 61))) continue;
+    const sides = 5 + Math.floor(random() * 3), turn = between(0, 6);
+    const points = [...Array(sides)].map((_, i) => { const a = turn + i / sides * 6.283 + between(-.22, .22), r = size * between(.42, .56); return `${(cx + Math.cos(a) * r * 1.12).toFixed(1)} ${(cy + Math.sin(a) * r * .86).toFixed(1)}`; });
+    const depth = Math.max(0, Math.min(4, Math.floor(up / height * 5.4 + between(-.7, .7))));
+    beds[depth < 3 && random() < .1 ? 5 : depth] += `M${points.join('L')}Z`;
+  }
+  $('bed').innerHTML = `<svg viewBox="0 0 ${width} ${height}" preserveAspectRatio="none">${[4, 3, 2, 1, 0, 5].map((d) => `<g data-depth="${d}"><path d="${beds[d]}"/></g>`).join('')}</svg>`;
+  setHeat(heatNow, true);
 }
 
-/* Hauls the ground to a stop: 0 is the surface, 1 to 5 are the layers. The reading counts along with it. */
-let readingFrame = 0;
-const shown = { depth: 0, heat: 60 };
-function descend(stop, instantly = calm()) {
-  ground.at = stop;
-  const svg = $('earth').firstChild, layer = LAYERS[Math.max(0, stop - 1)];
-  if (instantly) svg.style.transition = 'none';
-  svg.style.transform = `translateY(${-ground.stops[stop]}px)`;
-  if (instantly) { void svg.getBoundingClientRect(); svg.style.transition = ''; }
-  $('marker').style.transform = `translateY(${layer.depth / 6371 * 100}%)`;
-  const color = stop ? layer.fill : SKY;
-  document.documentElement.style.background = color;
-  document.querySelector('meta[name="theme-color"]').content = color;
-  setText('layer', layer.name);
+/* Brings the kiln to a stage: 0 is unlit, 1 to 5 are the stages. */
+let readingFrame = 0, shownHeat = 0;
+function setHeat(stage, instantly = calm()) {
+  heatNow = stage;
+  const { name, heat, room } = STAGES[stage - 1] || { name: '', heat: 0, room: COLD_ROOM };
+  for (const group of $('bed').querySelectorAll('g')) {
+    const depth = Number(group.dataset.depth), step = depth === 5 ? stage + 1 : stage - depth;
+    group.style.transitionDelay = instantly || depth === 5 ? '0ms' : `${depth * 70}ms`;
+    group.style.fill = COALS[Math.max(0, Math.min(5, step))];
+  }
+  document.documentElement.style.backgroundColor = room;
+  document.querySelector('meta[name="theme-color"]').content = room;
+  $('mercury').style.transform = `scaleY(${heat / 4000})`;
+  if (name) setText('stage-name', name);
 
   cancelAnimationFrame(readingFrame);
-  const from = { ...shown }, to = stop ? layer : { depth: 0, heat: 60 }, began = performance.now();
+  const from = shownHeat, began = performance.now();
   const count = () => {
-    const t = instantly ? 1 : Math.min(1, (performance.now() - began) / HAUL_MS), eased = t < .5 ? 8 * t ** 4 : 1 - (2 - 2 * t) ** 4 / 2;
-    for (const k of ['depth', 'heat']) shown[k] = from[k] + (to[k] - from[k]) * eased;
-    setText('depth', reading(shown.depth, shown.heat));
+    const t = instantly ? 1 : Math.min(1, (performance.now() - began) / RISE_MS), eased = t < .5 ? 8 * t ** 4 : 1 - (2 - 2 * t) ** 4 / 2;
+    shownHeat = from + (heat - from) * eased;
+    setText('degrees', degrees(shownHeat));
     if (t < 1) readingFrame = requestAnimationFrame(count);
   };
   count();
 }
 
-/* Breaks the drawn word into specks and lets them rise. It runs over the change of layer and never delays it. */
+/* Breaks the drawn word into specks and lets them rise. It runs over the change of stage and never delays it. */
 let ashFrame = 0;
 function burnToAsh() {
   const canvas = $('ash'), box = $('game').getBoundingClientRect(), field = $('form').getBoundingClientRect();
@@ -1307,8 +1294,8 @@ function burnToAsh() {
 /* ==================== Controls ==================== */
 const TILES = new Map([...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map((c) => { const tile = make('li', '', c); return [c, tile]; }));
 $('strip').append(...TILES.values());
-LAYERS.forEach((layer, i) => { $('gauge').children[i].style.top = `${layer.depth / 6371 * 100}%`; });
-addEventListener('resize', drawEarth);
+STAGES.forEach(({ heat }, i) => { $('gauge').children[i].style.top = `${100 - heat / 40}%`; });
+addEventListener('resize', drawBed);
 
 $('answer').addEventListener('input', onType);
 $('form').addEventListener('submit', (e) => { e.preventDefault(); submit(); focusAnswer(); });
@@ -1319,7 +1306,7 @@ $('game').addEventListener('mousedown', (e) => { if (e.target !== $('answer')) e
 $('stage').addEventListener('click', focusAnswer);
 // On desktop, typing works even if the field lost focus.
 addEventListener('keydown', (e) => {
-  if (!$('game').hidden && !$('game').inert && !e.ctrlKey && !e.metaKey && !e.altKey && /^[a-z]$/i.test(e.key)) focusAnswer();
+  if (!menuTab && !$('game').hidden && !$('game').inert && !e.ctrlKey && !e.metaKey && !e.altKey && /^[a-z]$/i.test(e.key)) focusAnswer();
 });
 
 $('begin').addEventListener('click', () => (run.phase === 'done' ? show('summary') : openGame()));
@@ -1327,46 +1314,93 @@ const goHome = () => { $('answer').blur(); loadDaily(); $('intro').classList.rem
 $('leave').addEventListener('click', goHome);
 $('home').addEventListener('click', goHome);
 
-/* ==================== Pages ==================== */
-/* Each page has its own address (#about, #privacy...), so it can be linked to and the Back button works. */
-const PAGES = { how: 'How to Play', about: 'About Us', privacy: 'Privacy Policy', contact: 'Contact Us' };
-const setAddress = (hash) => { try { history.pushState(null, '', hash || location.pathname + location.search); } catch { /* previews may refuse */ } };
-function openPage(name) {
-  if (page === name) return;
-  if (!page) { $('answer').blur(); pauseRound(); }
-  page = name;
-  reveal(`page-${name}`);
-  drawNav();
-  document.querySelector(`#page-${name} h1`).focus({ preventScroll: true });
-}
-function closePage() {
-  if (!page) return;
-  page = null;
-  drawNav();
-  $('intro').classList.remove('boot');
-  if (base === 'game' && run.phase === 'play') openGame();
-  else reveal(base);
-}
-function drawNav() {
-  document.title = page ? `${PAGES[page]} | CINDER` : 'CINDER';
-  for (const link of $('nav').children) {
-    if (link.hash === `#${page}`) link.setAttribute('aria-current', 'page');
-    else link.removeAttribute('aria-current');
+/* ==================== Menu ==================== */
+/* One door, four tabs. Each has its own address (#how, #about, #privacy, #contact), so any of them can be
+   linked to. Back closes the menu. */
+const TABS = { how: 'How to Play', about: 'About Us', privacy: 'Privacy Policy', contact: 'Contact Us' };
+const tabInAddress = () => (Object.hasOwn(TABS, location.hash.slice(1)) ? location.hash.slice(1) : null);
+let ownEntry = false;    // true when opening the menu added a step to the browser's history
+const setAddress = (how, hash) => { try { history[how](null, '', hash || location.pathname + location.search); return true; } catch { return false; } }; // previews may refuse
+
+function drawTab(name) {
+  menuTab = name;
+  for (const key of Object.keys(TABS)) {
+    $(`panel-${key}`).hidden = key !== name;
+    $(`tab-${key}`).setAttribute('aria-selected', key === name);
+    $(`tab-${key}`).tabIndex = key === name ? 0 : -1;
   }
+  $('panels').scrollTop = 0;
+  document.title = `${TABS[name]} | CINDER`;
 }
-const pageInAddress = () => (Object.hasOwn(PAGES, location.hash.slice(1)) ? location.hash.slice(1) : null);
-const followAddress = () => { const name = pageInAddress(); if (name) openPage(name); else closePage(); };
-addEventListener('popstate', followAddress);
+function openMenu(name) {
+  if (menuTab) {
+    const fromPanel = $('panels').contains(document.activeElement);
+    drawTab(name);
+    if (fromPanel) $(`panel-${name}`).focus({ preventScroll: true });
+    return;
+  }
+  $('answer').blur();
+  drawTab(name);
+  pauseRound();
+  setText('paused', run.left ? `Round paused at ${(run.left / 1000).toFixed(1)}s` : '');
+  document.querySelector('.app').classList.add('holding');
+  document.querySelector('.app').inert = true;
+  document.body.style.overflow = 'hidden';
+  $('menu').classList.remove('closing');
+  $('menu').hidden = false;
+  $(`panel-${name}`).focus({ preventScroll: true });
+}
+/* The game comes back at once and the door slides away over it. */
+function closeMenu() {
+  if (!menuTab) return;
+  menuTab = null;
+  document.title = 'CINDER';
+  document.querySelector('.app').classList.remove('holding');
+  document.querySelector('.app').inert = false;
+  document.body.style.overflow = '';
+  $('menu').classList.add('closing');
+  setTimeout(() => { if (!menuTab) $('menu').hidden = true; }, calm() ? 0 : 240);
+  if (base === 'game') {
+    focusAnswer();
+    if (run.left) { resumeRound(); runClock(); }
+  } else $('open-menu').focus({ preventScroll: true });
+}
+function dismissMenu() {
+  if (!menuTab) return;
+  closeMenu();
+  if (ownEntry) history.back();
+  else setAddress('replaceState', '');
+  ownEntry = false;
+}
+function goToTab(name) {
+  if (menuTab) setAddress('replaceState', `#${name}`);
+  else ownEntry = setAddress('pushState', `#${name}`);
+  openMenu(name);
+}
+addEventListener('popstate', () => {
+  const name = tabInAddress();
+  if (name) openMenu(name);
+  else { ownEntry = false; closeMenu(); }
+});
 history.scrollRestoration = 'manual';
-const backToGame = () => { if (page) { setAddress(''); closePage(); } };
-document.querySelectorAll('.back').forEach((button) => button.addEventListener('click', backToGame));
+
+$('open-menu').addEventListener('click', () => goToTab('how'));
+$('close-menu').addEventListener('click', dismissMenu);
+$('scrim').addEventListener('click', dismissMenu);
+$('tabs').addEventListener('click', (e) => { const tab = e.target.closest('button'); if (tab) goToTab(tab.id.slice(4)); });
+$('menu').addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') return dismissMenu();
+  const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key], keys = Object.keys(TABS);
+  if (!step || !e.target.closest('#tabs')) return;
+  const next = keys[(keys.indexOf(menuTab) + step + keys.length) % keys.length];
+  goToTab(next);
+  $(`tab-${next}`).focus();
+});
 document.addEventListener('click', (e) => {
   const link = e.target.closest('a[href^="#"]');
   if (!link || e.ctrlKey || e.metaKey || e.shiftKey) return;
   e.preventDefault();
-  const name = link.hash.slice(1);
-  if (name) { if (page !== name) { setAddress(link.hash); openPage(name); } }
-  else if (page) backToGame();
+  if (link.hash) goToTab(link.hash.slice(1));
   else if (base === 'summary') goHome();
   else if (base === 'game') focusAnswer(); // never walks out on a run
 });
@@ -1412,14 +1446,12 @@ addEventListener('focus', refreshDay);
 
 /* A round whose clock is still running resumes at once. Anything else waits on the intro screen. */
 loadDaily();
-if (pageInAddress()) {
-  base = run.phase === 'play' ? 'game' : 'intro';
-  openPage(pageInAddress());
-} else if (run.phase === 'play') openGame();
+if (run.phase === 'play') openGame();
 else {
   $('intro').classList.add('boot');
   show('intro');
 }
+if (tabInAddress()) openMenu(tabInAddress());
 </script>
 </body>
 </html>
